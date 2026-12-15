@@ -4,7 +4,7 @@
 
 TradeGuard is our group's agent for the Agentic AI course (finance domain). Retail traders in India tell it the trade they plan to make. TradeGuard reads their account in read-only mode and runs the numbers. It flags rules the trade breaks and risky habits like revenge trading. The trader always makes the final decision.
 
-> **Status:** Idea locked (Session 2). The code is still being written. Sections marked *(planned)* describe what we intend to build.
+> **Status:** Version 1 works: the pre-trade check, your own rule set and the revenge-trade alert, inside the Claude desktop app with sample or typed-in trades. Kite MCP comes in v2. Sections marked *(planned)* describe what we intend to build.
 
 **Project links**
 
@@ -109,6 +109,17 @@ TradeGuard v1 runs inside the Claude desktop app as a local MCP server ([ADR 000
    On Windows, use the path to `.venv\Scripts\tradeguard-server.exe` and write each `\` as `\\` inside the JSON.
 
 3. Restart Claude. Ask it: *"I'm planning to buy 75 NIFTY 24000 CE at 120 with a stop-loss at 90. Check it."*
+
+### Try it without Claude
+
+`.venv/bin/tradeguard-demo` runs eight made-up sample trades (in `tradeguard/sample_trades.json`) through the rules and prints each verdict.
+
+### What you can ask Claude
+
+- "Show my rules." / "Set my capital to ₹3,00,000 and my limit to 3 trades a day."
+- "I'm planning to buy 35 BANKNIFTY 52000 PE at 300, stop-loss 200. Check it."
+- "I just closed a trade for a loss of ₹800." (TradeGuard uses this for the daily limits and the revenge-trade alert.)
+- "Show my check log."
 
 TradeGuard keeps your rule set, closed trades and check log in `~/.tradeguard/` (change it with the `TRADEGUARD_DATA_DIR` environment variable). Nothing is sent anywhere else.
 
