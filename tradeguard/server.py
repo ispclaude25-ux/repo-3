@@ -61,6 +61,16 @@ def update_rules(capital: float | None = None, max_risk_per_trade_pct: float | N
     return tradeguard.update_rules(**changes)
 
 
+@mcp.tool()
+def log_closed_trade(pnl: float, closed_at: str | None = None) -> dict:
+    """Log a trade the trader has already exited, so the daily limits and revenge alert know about it.
+
+    pnl: profit (positive) or loss (negative) in rupees, after charges if the trader knows them.
+    closed_at: when it was closed, e.g. "2026-12-15T10:30:00" (India time). Leave out for "just now".
+    """
+    return tradeguard.log_closed_trade(pnl=pnl, closed_at=closed_at)
+
+
 def main() -> None:
     mcp.run()
 

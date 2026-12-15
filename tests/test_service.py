@@ -28,7 +28,8 @@ def test_check_uses_default_rules_and_reports_the_verdict_with_numbers(tg):
     assert result["risk"] == "₹2,250"
     assert result["risk_pct_of_capital"] == 2.25
     assert result["max_loss"] == "₹9,000"
-    assert [r["rule"] for r in result["rule_results"]] == ["max_risk_per_trade"]
+    broken = [r["rule"] for r in result["rule_results"] if r["level"] == "Breaks a rule"]
+    assert broken == ["max_risk_per_trade"]
 
 
 def test_every_check_reminds_the_trader_that_they_decide(tg):
@@ -99,3 +100,23 @@ def test_default_capital_comes_with_a_note_to_set_your_own(tg):
     assert "placeholder" in tg.get_rules()["note"]
     tg.update_rules(capital=300_000)
     assert "note" not in tg.get_rules()
+
+
+def test_logged_closed_trades_feed_the_daily_limits(tg):
+    for minute in (0, 10, 20):
+        tg.log_closed_trade(pnl=400, closed_at=f"2026-12-15T10:{minute:02d}:00+05:30")
+    result = tg.check(instrument="NIFTY 24000 CE", kind="option", side="buy",
+                      entry=120, quantity=75, stop_loss=100)
+    assert result["verdict"] == "Breaks a rule"
+    assert "max_trades_per_day" in [r["rule"] for r in result["rule_results"]
+                                     if r["level"] == "Breaks a rule"]
+
+
+def test_a_closed_trade_without_a_time_is_logged_now(tg, clock):
+    logged = tg.log_closed_trade(pnl=-1200)
+    assert logged["closed_at"] == clock.now.isoformat()
+    assert logged["pnl"] == "-₹1,200"
+
+
+def test_a_closed_trade_with_a_bad_time_is_refused(tg):
+    assert "error" in tg.log_closed_trade(pnl=100, closed_at="yesterday afternoon")

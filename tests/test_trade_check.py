@@ -3,7 +3,7 @@ from datetime import datetime
 
 import pytest
 
-from tradeguard.engine import IST, Level, PlannedTrade, RuleSet, check_trade
+from tradeguard.engine import IST, ClosedTrade, Level, PlannedTrade, RuleSet, check_trade
 
 NOW = datetime(2026, 12, 15, 11, 0, tzinfo=IST)
 RULES = RuleSet(capital=100_000)  # 2% per trade = ₹2,000
@@ -92,3 +92,54 @@ def test_futures_without_stop_loss_breaks_a_rule_and_the_loss_has_no_limit():
 def test_a_stop_loss_on_the_wrong_side_of_entry_is_refused(trade):
     with pytest.raises(ValueError, match="stop-loss"):
         check_trade(RULES, trade, [], NOW)
+
+
+def closed(hour, minute, pnl, day=15):
+    return ClosedTrade(closed_at=datetime(2026, 12, day, hour, minute, tzinfo=IST), pnl=pnl)
+
+
+SMALL_OK_TRADE = option_buy(120, 75, stop_loss=100)   # risk ₹1,500, passes on its own
+
+
+def rule_level(verdict, rule):
+    return next(r.level for r in verdict.results if r.rule == rule)
+
+
+def test_reaching_the_daily_trade_limit_breaks_a_rule():
+    today = [closed(9, 30, 500), closed(9, 50, 800), closed(10, 10, 300)]
+    verdict = check_trade(RULES, SMALL_OK_TRADE, today, NOW)
+    assert rule_level(verdict, "max_trades_per_day") is Level.BREAKS_A_RULE
+    assert verdict.level is Level.BREAKS_A_RULE
+
+
+def test_trades_from_yesterday_do_not_count():
+    trades = [closed(14, 0, 100, day=14), closed(15, 0, 100, day=14), closed(10, 0, 100)]
+    verdict = check_trade(RULES, SMALL_OK_TRADE, trades, NOW)
+    assert rule_level(verdict, "max_trades_per_day") is Level.OK
+
+
+def test_today_means_the_calendar_day_in_india():
+    just_after_midnight = datetime(2026, 12, 16, 0, 5, tzinfo=IST)
+    trades = [closed(23, 0, -3000), closed(23, 30, -3000)]          # late on the 15th
+    verdict = check_trade(RULES, SMALL_OK_TRADE, trades, just_after_midnight)
+    assert verdict.level is Level.OK
+
+
+def test_closed_trades_recorded_in_utc_are_counted_on_the_india_date():
+    from datetime import timezone
+    utc_trade = ClosedTrade(closed_at=datetime(2026, 12, 14, 19, 0, tzinfo=timezone.utc), pnl=-5000)
+    verdict = check_trade(RULES, SMALL_OK_TRADE, [utc_trade], NOW)   # = 15 Dec 00:30 IST
+    assert rule_level(verdict, "daily_loss_limit") is Level.BREAKS_A_RULE
+
+
+def test_reaching_the_daily_loss_limit_breaks_a_rule():
+    verdict = check_trade(RULES, SMALL_OK_TRADE, [closed(9, 30, -2000), closed(10, 0, -3000)], NOW)
+    assert rule_level(verdict, "daily_loss_limit") is Level.BREAKS_A_RULE   # -5,000 = 5%
+    assert "5,000" in next(r.message for r in verdict.results if r.rule == "daily_loss_limit")
+
+
+def test_losses_just_under_the_limit_are_ok_and_wins_offset_losses():
+    under = check_trade(RULES, SMALL_OK_TRADE, [closed(9, 30, -4999)], NOW)
+    assert rule_level(under, "daily_loss_limit") is Level.OK
+    netted = check_trade(RULES, SMALL_OK_TRADE, [closed(9, 30, 2000), closed(10, 0, -6000)], NOW)
+    assert rule_level(netted, "daily_loss_limit") is Level.OK                # net -4,000

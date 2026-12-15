@@ -123,6 +123,30 @@ def _risk_per_trade(rules: RuleSet, risk: float) -> RuleResult:
         f"{rules.max_risk_per_trade_pct}% ({rupees(limit)}).")
 
 
+def _todays(closed_trades: list[ClosedTrade], now: datetime) -> list[ClosedTrade]:
+    """Closed trades from the same calendar day in India as `now`, oldest first."""
+    today = now.astimezone(IST).date()
+    return sorted((t for t in closed_trades if t.closed_at.astimezone(IST).date() == today),
+                  key=lambda t: t.closed_at)
+
+
+def _daily_trades(rules: RuleSet, today: list[ClosedTrade]) -> RuleResult:
+    count = len(today)
+    return RuleResult(
+        "max_trades_per_day", Level.BREAKS_A_RULE if count >= rules.max_trades_per_day else Level.OK,
+        f"You have closed {count} trade(s) today; your limit is {rules.max_trades_per_day} a day.")
+
+
+def _daily_loss(rules: RuleSet, today: list[ClosedTrade]) -> RuleResult:
+    net = sum(t.pnl for t in today)
+    limit = rules.capital * rules.daily_loss_limit_pct / 100
+    lost = max(-net, 0)
+    return RuleResult(
+        "daily_loss_limit", Level.BREAKS_A_RULE if lost >= limit else Level.OK,
+        f"Net result today is {rupees(net)}; your daily loss limit is "
+        f"{rules.daily_loss_limit_pct}% ({rupees(limit)}).")
+
+
 def _pct(amount: float, capital: float) -> float:
     return round(amount / capital * 100, 2)
 
@@ -137,6 +161,8 @@ def check_trade(rules: RuleSet, trade: PlannedTrade, closed_trades: list[ClosedT
     risk, max_loss, results = _stop_loss_check(trade)
     if risk is not None:
         results.append(_risk_per_trade(rules, risk))
+    today = _todays(closed_trades, now)
+    results += [_daily_trades(rules, today), _daily_loss(rules, today)]
 
     overall = max((r.level for r in results), key=lambda lv: lv.severity)
     return Verdict(level=overall, risk=risk,

@@ -14,3 +14,7 @@ def test_server_exposes_the_check_tool():
 
 def test_server_exposes_the_rule_set_tools():
     assert {"get_rules", "update_rules"} <= tool_names()
+
+
+def test_server_exposes_the_closed_trade_tool():
+    assert "log_closed_trade" in tool_names()
