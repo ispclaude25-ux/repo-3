@@ -22,6 +22,10 @@ This file is the running list of what we might build into TradeGuard, what we've
 | 10 | Telegram bot | Run the check from a phone chat | Later |
 | 11 | Broker white-label | Version a broker can embed in its own app | Later |
 | 12 | Hindi and regional languages | Checks and reviews in the trader's own language | Later |
+| 13 | Overtrading heads-up | A Warning on the last allowed trade of the day, before the limit is hit (from PR #37) | Next |
+| 14 | Revenge trade by size | Also warn when a trade is bigger than the last losing trade (from PR #37) | Next |
+| 15 | Expiry impulse alert | Warn about buying options close to expiry without a stated reason (from PR #37) | Next |
+| 16 | Verdict card | Pick a layout from `docs/prototype/verdict-card.html` for a future app or Telegram front end (from PR #37) | Later |
 
 ## Ideas we ruled out
 
