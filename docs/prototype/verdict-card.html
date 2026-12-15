@@ -9,13 +9,13 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6p
 .big{font-size:28px;font-weight:700}.side{display:flex;gap:20px}.side>div:first-child{background:#1b2a24;color:#fff;padding:16px;min-width:200px}
 </style></head><body>
 <h2>Same Planned Trade, same numbers, three layouts</h2>
-<p class="mut">Made-up data. Planned Trade: buy 2 lots NIFTY call, 4th trade today after 3 losses. Capital ₹5,00,000. This page is advice. The Trader decides.</p>
+<p class="mut">Made-up data. Planned Trade: buy 2 lots NIFTY call, 4th trade today after 3 losses. Capital ₹5,00,000. This page is not advice. The Trader decides.</p>
 <nav><button class="on" onclick="s(0)">A. One-line verdict + reasons</button><button onclick="s(1)">B. Rule table</button><button onclick="s(2)">C. Numbers first</button></nav>
 
 <div class="v on"><div class="big break">Breaks a rule</div>
 <p>This Planned Trade risks <b>₹30,000 (6.0% of Capital)</b>. Your Rule is 2% per trade.</p>
 <p><b>Also a Warning:</b> Revenge Trading. It is your 4th Planned Trade today, after 3 losses.</p>
-<p class="mut">Numbers come from the rules engine. This page is advice. You decide.</p></div>
+<p class="mut">Numbers come from the rules engine. This page is not advice. You decide.</p></div>
 
 <div class="v"><div class="big break">Breaks a rule</div>
 <table><tr><th>Rule</th><th>Your limit</th><th>This trade</th><th>Result</th></tr>
@@ -23,11 +23,11 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6p
 <tr><td>Max trades per day</td><td>3</td><td>4th</td><td class="break">Broken</td></tr>
 <tr><td>Daily loss limit</td><td>5% (₹25,000)</td><td>₹18,000 lost so far</td><td>OK</td></tr></table>
 <p><b>Warning also detected:</b> Revenge Trading (within 30 min of 2nd consecutive loss).</p>
-<p class="mut">This page is advice. You decide.</p></div>
+<p class="mut">This page is not advice. You decide.</p></div>
 
 <div class="v"><div class="side"><div><div class="mut" style="color:#bbb">Verdict</div><div class="big">Breaks a rule</div>
 <p>Max loss<br><b>₹30,000</b></p><p>% of Capital<br><b>6.0%</b></p><p>Trades today<br><b>4th</b></p></div>
 <div><h3>Why</h3><ul><li class="break">Risk per trade 6.0% is over your 2% Rule</li><li class="break">4th trade is over your limit of 3</li><li>Warning: Revenge Trading pattern</li></ul>
-<p class="mut">This page is advice. You decide.</p></div></div></div>
+<p class="mut">This page is not advice. You decide.</p></div></div></div>
 <script>function s(i){document.querySelectorAll('.v').forEach((e,j)=>e.classList.toggle('on',i==j));document.querySelectorAll('nav button').forEach((e,j)=>e.classList.toggle('on',i==j))}</script>
 </body></html>
