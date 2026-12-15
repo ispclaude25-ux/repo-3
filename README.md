@@ -16,6 +16,8 @@ TradeGuard is our group's agent for the Agentic AI course (finance domain). Reta
 
 ## The problem
 
+All sources on this page, plus the rest of our verified research, are listed in [docs/research.md](docs/research.md).
+
 Most retail derivatives traders in India lose money, and they keep losing year after year.
 
 | Fact | Figure | Source |
