@@ -36,10 +36,18 @@ _Avoid_: Fail, rejected, blocked
 A Verdict meaning a risky behaviour pattern was detected, with no Rule breached.
 _Avoid_: Alert, caution
 
+**Capital**:
+The Trader's own funds in the account at check time, not including borrowed margin. The denominator for "% at risk".
+_Avoid_: Balance, portfolio value
+
+**Audit Log**:
+The record of every check: the Planned Trade, the Risk Profile in force, the Capital used, the Verdict, every number produced, and the time.
+_Avoid_: History, journal (the Journal is the Trader's own notes)
+
 ## Behaviour patterns
 
 **Revenge Trading**:
-A new Planned Trade made soon after consecutive losses, or larger than the previous losing trade.
+A new Planned Trade made within 30 minutes of the second consecutive loss, or larger than the previous losing trade. Both thresholds are set in the Risk Profile.
 _Avoid_: Tilt, chasing
 
 **Overtrading**:
