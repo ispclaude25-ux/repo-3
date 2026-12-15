@@ -24,7 +24,9 @@ build/
 # Jupyter
 .ipynb_checkpoints/
 
-# Local data: journals and exports can hold real trades
+# Local data: rule sets, journals and exports can hold real trades
+.tradeguard/
+rules.json
 *.db
 *.sqlite
 *.sqlite3

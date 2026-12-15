@@ -4,7 +4,7 @@
 
 TradeGuard is our group's agent for the Agentic AI course (finance domain). Retail traders in India tell it the trade they plan to make. TradeGuard reads their account in read-only mode and runs the numbers. It flags rules the trade breaks and risky habits like revenge trading. The trader always makes the final decision.
 
-> **Status:** Idea locked (Session 2). The code is still being written. Sections marked *(planned)* describe what we intend to build.
+> **Status:** Version 1 works: the pre-trade check, your own rule set and the revenge-trade alert, inside the Claude desktop app with sample or typed-in trades. Kite MCP comes in v2. Sections marked *(planned)* describe what we intend to build.
 
 **Project links**
 
@@ -67,31 +67,63 @@ flowchart LR
 | Agent | Claude (Pro) |
 | Account and market data | Zerodha Kite MCP (read-only) |
 | Risk rules | Python rules engine |
-| Journal | SQLite |
-| Front end | Streamlit or a Telegram bot |
+| Closed trades and check log | SQLite |
+| Front end | The Claude desktop app (v1); Streamlit or Telegram later |
 
-## Repository layout *(planned)*
+## Repository layout
 
 ```
-tradeguard/
-├── README.md
-├── IDEAS.md            # feature backlog and decisions
-├── docs/               # deck, research, reflection notes
-├── rules/              # rules engine + default rule set
-├── agent/              # agent prompts and tool wiring
-├── journal/            # SQLite schema and weekly review
-├── app/                # Streamlit or Telegram front end
-└── tests/              # sample trades and expected verdicts
+├── README.md · IDEAS.md · GLOSSARY.md · CLAUDE.md
+├── tradeguard/
+│   ├── engine.py       # rules engine: every number and rule, pure Python
+│   ├── service.py      # trader operations: rule set, closed trades, check log
+│   ├── server.py       # MCP server that the Claude app talks to
+│   ├── demo.py         # prints verdicts for the sample trades
+│   └── sample_trades.json   # made-up trades with expected verdicts
+├── tests/              # tests at the two seams in docs/grilling.md
+└── docs/               # research, compliance, grilling, ADRs
 ```
 
-## Getting started *(planned)*
+## Getting started
 
-Setup steps will go here once the first module runs. We expect them to include:
+TradeGuard v1 runs inside the Claude desktop app as a local MCP server ([ADR 0001](docs/adr/0001-agent-runs-inside-claude-as-mcp-server.md)).
 
-1. Clone the repo and install the Python dependencies.
-2. Connect Kite MCP to Claude with your own Zerodha login (read-only).
-3. Set your personal risk rules in `rules/config` (for example, max 2% of capital at risk per trade, max 3 trades per day).
-4. Run the app and ask about a trade.
+1. Install Python 3.11 or newer, then from this folder:
+
+   ```bash
+   python -m venv .venv
+   .venv/bin/pip install -e ".[dev]"     # Windows: .venv\Scripts\pip install -e ".[dev]"
+   .venv/bin/pytest                      # all tests should pass
+   ```
+
+2. In the Claude desktop app open **Settings → Developer → Edit Config** and add TradeGuard to `claude_desktop_config.json`, using the full path to this folder:
+
+   ```json
+   {
+     "mcpServers": {
+       "tradeguard": {
+         "command": "/full/path/to/repo-3/.venv/bin/tradeguard-server"
+       }
+     }
+   }
+   ```
+
+   On Windows, use the path to `.venv\Scripts\tradeguard-server.exe` and write each `\` as `\\` inside the JSON.
+
+3. Restart Claude. Ask it: *"I'm planning to buy 75 NIFTY 24000 CE at 120 with a stop-loss at 90. Check it."*
+
+### Try it without Claude
+
+`.venv/bin/tradeguard-demo` runs eight made-up sample trades (in `tradeguard/sample_trades.json`) through the rules and prints each verdict.
+
+### What you can ask Claude
+
+- "Show my rules." / "Set my capital to ₹3,00,000 and my limit to 3 trades a day."
+- "I'm planning to buy 35 BANKNIFTY 52000 PE at 300, stop-loss 200. Check it."
+- "I just closed a trade for a loss of ₹800." (TradeGuard uses this for the daily limits and the revenge-trade alert.)
+- "Show my check log."
+
+TradeGuard keeps your rule set, closed trades and check log in `~/.tradeguard/` (change it with the `TRADEGUARD_DATA_DIR` environment variable). Nothing is sent anywhere else.
 
 ## Roadmap
 
