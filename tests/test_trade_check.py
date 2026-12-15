@@ -143,3 +143,33 @@ def test_losses_just_under_the_limit_are_ok_and_wins_offset_losses():
     assert rule_level(under, "daily_loss_limit") is Level.OK
     netted = check_trade(RULES, SMALL_OK_TRADE, [closed(9, 30, 2000), closed(10, 0, -6000)], NOW)
     assert rule_level(netted, "daily_loss_limit") is Level.OK                # net -4,000
+
+
+def test_a_trade_soon_after_two_losses_in_a_row_warns_of_revenge_trading():
+    trades = [closed(10, 20, -800), closed(10, 45, -600)]           # last loss 15 min ago
+    verdict = check_trade(RULES, SMALL_OK_TRADE, trades, NOW)
+    assert rule_level(verdict, "revenge_trade") is Level.WARNING
+    assert verdict.level is Level.WARNING
+
+
+def test_no_revenge_warning_once_the_window_has_passed():
+    trades = [closed(10, 0, -800), closed(10, 20, -600)]            # last loss 40 min ago
+    assert rule_level(check_trade(RULES, SMALL_OK_TRADE, trades, NOW), "revenge_trade") is Level.OK
+
+
+def test_a_win_breaks_the_losing_run():
+    trades = [closed(10, 0, -800), closed(10, 20, 500), closed(10, 45, -600)]
+    assert rule_level(check_trade(RULES, SMALL_OK_TRADE, trades, NOW), "revenge_trade") is Level.OK
+
+
+def test_one_loss_is_not_a_losing_run():
+    assert rule_level(check_trade(RULES, SMALL_OK_TRADE, [closed(10, 50, -600)], NOW),
+                      "revenge_trade") is Level.OK
+
+
+def test_the_losing_run_and_window_come_from_the_traders_rules():
+    strict = RuleSet(capital=100_000, revenge_losses=3, revenge_window_minutes=60)
+    two = [closed(10, 20, -800), closed(10, 45, -600)]
+    three = [closed(10, 10, -300)] + two
+    assert rule_level(check_trade(strict, SMALL_OK_TRADE, two, NOW), "revenge_trade") is Level.OK
+    assert rule_level(check_trade(strict, SMALL_OK_TRADE, three, NOW), "revenge_trade") is Level.WARNING

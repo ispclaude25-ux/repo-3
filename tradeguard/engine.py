@@ -147,6 +147,18 @@ def _daily_loss(rules: RuleSet, today: list[ClosedTrade]) -> RuleResult:
         f"{rules.daily_loss_limit_pct}% ({rupees(limit)}).")
 
 
+def _revenge_trade(rules: RuleSet, today: list[ClosedTrade], now: datetime) -> RuleResult:
+    run = today[-rules.revenge_losses:]
+    if len(run) == rules.revenge_losses and all(t.pnl < 0 for t in run):
+        minutes = (now - run[-1].closed_at).total_seconds() / 60
+        if minutes <= rules.revenge_window_minutes:
+            return RuleResult(
+                "revenge_trade", Level.WARNING,
+                f"Your last {len(run)} trades today were losses, the latest {int(minutes)} min ago. "
+                f"A new trade this soon can be a revenge trade.")
+    return RuleResult("revenge_trade", Level.OK, "No losing run just before this trade.")
+
+
 def _pct(amount: float, capital: float) -> float:
     return round(amount / capital * 100, 2)
 
@@ -162,7 +174,8 @@ def check_trade(rules: RuleSet, trade: PlannedTrade, closed_trades: list[ClosedT
     if risk is not None:
         results.append(_risk_per_trade(rules, risk))
     today = _todays(closed_trades, now)
-    results += [_daily_trades(rules, today), _daily_loss(rules, today)]
+    results += [_daily_trades(rules, today), _daily_loss(rules, today),
+                _revenge_trade(rules, today, now)]
 
     overall = max((r.level for r in results), key=lambda lv: lv.severity)
     return Verdict(level=overall, risk=risk,
