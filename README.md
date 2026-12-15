@@ -77,7 +77,9 @@ flowchart LR
 ├── tradeguard/
 │   ├── engine.py       # rules engine: every number and rule, pure Python
 │   ├── service.py      # trader operations: rule set, closed trades, check log
-│   └── server.py       # MCP server that the Claude app talks to
+│   ├── server.py       # MCP server that the Claude app talks to
+│   ├── demo.py         # prints verdicts for the sample trades
+│   └── sample_trades.json   # made-up trades with expected verdicts
 ├── tests/              # tests at the two seams in docs/grilling.md
 └── docs/               # research, compliance, grilling, ADRs
 ```

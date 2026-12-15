@@ -11,7 +11,7 @@ license = { text = "MIT" }
 dependencies = ["mcp>=2.3,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
 tradeguard-server = "tradeguard.server:main"
@@ -22,6 +22,13 @@ packages = ["tradeguard"]
 
 [tool.setuptools.package-data]
 tradeguard = ["sample_trades.json"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

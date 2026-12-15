@@ -22,7 +22,7 @@ Stage 2 of Matt Pocock's procedure (`/grill-with-docs`). The agent asked questio
 | Q4 | Which trades does v1 support? | Index F&O only: **buying options** and **index futures**. No option selling, no stocks. |
 | Q5 | Does "Breaks a rule" block the trade? | **No. Warn only.** The trader always decides. See [ADR 0002](adr/0002-verdicts-warn-never-block.md). |
 | Q6 | Default rules for a new trader? | 2% of capital at risk per trade · 3 trades a day · daily loss limit 5% of capital · revenge-trade window 30 minutes after 2 losses in a row · stop-loss required for futures. The trader can change them. |
-| Q7 | How many users? | One trader, one rule set, on their own computer. No login. |
+| Q7 | How many traders use one copy? | One trader, one rule set, on their own computer. No login. |
 
 ## Round 2: the numbers and the data
 
@@ -39,7 +39,7 @@ These questions opened up once Round 1 was settled.
 | Q14 | Which rules give which verdict? | **Breaks a rule:** risk over the per-trade limit · daily trade limit reached · daily loss limit reached · futures with no stop-loss. **Warning:** revenge-trade pattern · option buy with no stop-loss. Otherwise **OK**. The overall verdict is the worst one. |
 | Q15 | Where is data stored? | Rule set in a JSON file, closed trades and the check log in a SQLite file, both in a local data folder that git ignores. |
 | Q16 | Is the "size doubled after a loss" alert in v1? | No. Only "new trade within 30 minutes of 2 losses in a row". Doubling comes later. |
-| Q17 | What happens when a user asks for a tip? | The agent refuses, says why, and offers to check a trade the user already has in mind. |
+| Q17 | What happens when a trader asks for a tip? | The agent refuses, says why, and offers to check a trade the trader already has in mind. |
 
 ## Round 3: testing seams (`/to-spec` step 2)
 

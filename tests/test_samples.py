@@ -1,4 +1,5 @@
 """Every made-up sample trade gets the verdict we expect."""
+
 import pytest
 
 from tradeguard.demo import SAMPLES, run_sample
