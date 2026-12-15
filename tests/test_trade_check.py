@@ -1,0 +1,57 @@
+"""Seam 1: the trade check. Expected numbers are worked out by hand."""
+from datetime import datetime
+
+import pytest
+
+from tradeguard.engine import IST, Level, PlannedTrade, RuleSet, check_trade
+
+NOW = datetime(2026, 12, 15, 11, 0, tzinfo=IST)
+RULES = RuleSet(capital=100_000)  # 2% per trade = ₹2,000
+
+
+def option_buy(entry, qty, stop_loss=None):
+    return PlannedTrade(instrument="NIFTY 24000 CE", kind="option", side="buy",
+                        entry=entry, quantity=qty, stop_loss=stop_loss)
+
+
+def test_option_buy_with_stop_loss_inside_the_limit_is_ok():
+    verdict = check_trade(RULES, option_buy(120, 75, stop_loss=100), [], NOW)
+    assert verdict.level is Level.OK
+    assert verdict.risk == 1500          # (120 - 100) x 75
+    assert verdict.risk_pct == 1.5
+    assert verdict.max_loss == 9000      # whole premium: 120 x 75
+
+
+def test_option_buy_risking_more_than_the_limit_breaks_a_rule():
+    verdict = check_trade(RULES, option_buy(120, 75, stop_loss=90), [], NOW)
+    assert verdict.level is Level.BREAKS_A_RULE
+    assert verdict.risk == 2250          # (120 - 90) x 75 = 2.25% of capital
+    broken = [r for r in verdict.results if r.level is Level.BREAKS_A_RULE]
+    assert [r.rule for r in broken] == ["max_risk_per_trade"]
+
+
+def test_risk_exactly_at_the_limit_is_ok():
+    verdict = check_trade(RULES, option_buy(100, 100, stop_loss=80), [], NOW)
+    assert verdict.risk == 2000
+    assert verdict.level is Level.OK
+
+
+def test_option_buy_without_stop_loss_risks_the_whole_premium_and_warns():
+    verdict = check_trade(RULES, option_buy(20, 75), [], NOW)
+    assert verdict.risk == 1500          # 20 x 75, all of it can go
+    assert verdict.max_loss == 1500
+    assert verdict.level is Level.WARNING
+    assert "option_stop_loss" in [r.rule for r in verdict.results if r.level is Level.WARNING]
+
+
+def test_every_result_names_its_rule_and_explains_with_numbers():
+    verdict = check_trade(RULES, option_buy(120, 75, stop_loss=90), [], NOW)
+    risk = next(r for r in verdict.results if r.rule == "max_risk_per_trade")
+    assert "2,250" in risk.message and "2,000" in risk.message
+
+
+def test_option_selling_is_not_supported_in_v1():
+    trade = PlannedTrade(instrument="NIFTY 24000 PE", kind="option", side="sell",
+                         entry=100, quantity=75, stop_loss=150)
+    with pytest.raises(ValueError, match="Option selling"):
+        check_trade(RULES, trade, [], NOW)

@@ -1,0 +1,12 @@
+"""The MCP layer is thin: we only check which tools it exposes to Claude."""
+import asyncio
+
+from tradeguard import server
+
+
+def tool_names():
+    return {t.name for t in asyncio.run(server.mcp.list_tools())}
+
+
+def test_server_exposes_the_check_tool():
+    assert "check_planned_trade" in tool_names()
