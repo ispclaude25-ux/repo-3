@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36372789/README.md)
 # TradeGuard
 
 **An AI trading copilot that checks every trade against the trader's own risk rules, before they place it.**
@@ -6,6 +5,12 @@
 TradeGuard is our group's agent for the Agentic AI course (finance domain). Retail traders in India tell it the trade they plan to make. TradeGuard reads their account in read-only mode and runs the numbers. It flags rules the trade breaks and risky habits like revenge trading. The trader always makes the final decision.
 
 > **Status:** Idea locked (Session 2). The code is still being written. Sections marked *(planned)* describe what we intend to build.
+
+**Project links**
+
+- **Presentation:** [TradeGuard slides](#) *(TODO: replace `#` with the link to our deck)*
+- **Plan and progress:** [milestones](https://github.com/ispclaude25-ux/repo-3/milestones) and [issues](https://github.com/ispclaude25-ux/repo-3/issues)
+- **Feature backlog and decisions:** [IDEAS.md](IDEAS.md)
 
 ---
 
@@ -87,6 +92,8 @@ Setup steps will go here once the first module runs. We expect them to include:
 4. Run the app and ask about a trade.
 
 ## Roadmap
+
+The detailed plan is tracked as [GitHub milestones](https://github.com/ispclaude25-ux/repo-3/milestones).
 
 - [ ] **1. Rules engine on sample trades.** Max loss, % of capital, rule checks, tested on a CSV of sample trades.
 - [ ] **2. Connect Kite MCP (read-only).** Live positions, margins and quotes feed the rules engine.
