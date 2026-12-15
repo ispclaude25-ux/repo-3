@@ -50,3 +50,52 @@ def test_futures_without_stop_loss_shows_unlimited_loss(tg):
                       entry=24000, quantity=75)
     assert result["verdict"] == "Breaks a rule"
     assert result["max_loss"] == "unlimited"
+
+
+def test_a_new_trader_starts_on_the_default_rule_set(tg):
+    rules = tg.get_rules()
+    assert rules["capital"] == 100_000
+    assert rules["max_risk_per_trade_pct"] == 2
+    assert rules["max_trades_per_day"] == 3
+    assert rules["daily_loss_limit_pct"] == 5
+    assert rules["revenge_losses"] == 2
+    assert rules["revenge_window_minutes"] == 30
+
+
+def test_changed_rules_are_saved_between_sessions(tmp_path, clock):
+    TradeGuard(data_dir=tmp_path, clock=clock).update_rules(capital=500_000, max_trades_per_day=2)
+    rules = TradeGuard(data_dir=tmp_path, clock=clock).get_rules()
+    assert rules["capital"] == 500_000
+    assert rules["max_trades_per_day"] == 2
+    assert rules["max_risk_per_trade_pct"] == 2      # untouched rules keep their value
+
+
+def test_checks_use_the_traders_own_capital(tg):
+    tg.update_rules(capital=200_000)                  # 2% is now ₹4,000
+    result = tg.check(instrument="NIFTY 24000 CE", kind="option", side="buy",
+                      entry=120, quantity=75, stop_loss=90)
+    assert result["verdict"] == "OK"
+    assert result["risk_pct_of_capital"] == 1.12      # 2,250 / 2,00,000
+
+
+@pytest.mark.parametrize("change", [
+    {"capital": 0},
+    {"capital": -5},
+    {"max_risk_per_trade_pct": 0},
+    {"max_risk_per_trade_pct": 150},
+    {"daily_loss_limit_pct": 101},
+    {"max_trades_per_day": 0},
+    {"revenge_losses": 0},
+    {"revenge_window_minutes": -1},
+    {"favourite_stock": "RELIANCE"},
+])
+def test_invalid_rules_are_refused_with_a_reason_and_nothing_is_saved(tg, change):
+    result = tg.update_rules(**change)
+    assert "error" in result
+    assert tg.get_rules()["capital"] == 100_000
+
+
+def test_default_capital_comes_with_a_note_to_set_your_own(tg):
+    assert "placeholder" in tg.get_rules()["note"]
+    tg.update_rules(capital=300_000)
+    assert "note" not in tg.get_rules()

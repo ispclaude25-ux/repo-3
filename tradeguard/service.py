@@ -1,7 +1,8 @@
 """The trader-facing operations. Loads and saves data, then asks the engine for every number."""
 from __future__ import annotations
 
-from dataclasses import asdict
+import json
+from dataclasses import asdict, fields, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -19,8 +20,33 @@ class TradeGuard:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.clock = clock
 
+    @property
+    def _rules_file(self) -> Path:
+        return self.data_dir / "rules.json"
+
     def rules(self) -> RuleSet:
-        return RuleSet(capital=DEFAULT_CAPITAL)
+        if not self._rules_file.exists():
+            return RuleSet(capital=DEFAULT_CAPITAL)
+        return RuleSet(**json.loads(self._rules_file.read_text(encoding="utf-8")))
+
+    def get_rules(self) -> dict:
+        view = asdict(self.rules())
+        if not self._rules_file.exists():
+            view["note"] = (f"These are the default rules. Capital {rupees(DEFAULT_CAPITAL)} is a "
+                            "placeholder: set your own capital before relying on any check.")
+        return view
+
+    def update_rules(self, **changes) -> dict:
+        known = {f.name for f in fields(RuleSet)}
+        unknown = sorted(set(changes) - known)
+        if unknown:
+            return {"error": f"Unknown rule(s): {', '.join(unknown)}. Rules are: {', '.join(sorted(known))}."}
+        try:
+            rules = replace(self.rules(), **changes)
+        except (ValueError, TypeError) as err:
+            return {"error": str(err)}
+        self._rules_file.write_text(json.dumps(asdict(rules), indent=2), encoding="utf-8")
+        return self.get_rules()
 
     def check(self, instrument: str, kind: str, side: str, entry: float, quantity: int,
               stop_loss: float | None = None) -> dict:

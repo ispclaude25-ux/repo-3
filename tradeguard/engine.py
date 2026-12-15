@@ -28,6 +28,18 @@ class RuleSet:
     revenge_losses: int = 2
     revenge_window_minutes: int = 30
 
+    def __post_init__(self) -> None:
+        if self.capital <= 0:
+            raise ValueError("Capital must be more than zero.")
+        for name in ("max_risk_per_trade_pct", "daily_loss_limit_pct"):
+            if not 0 < getattr(self, name) <= 100:
+                raise ValueError(f"{name} must be more than 0 and at most 100 (a percentage).")
+        for name in ("max_trades_per_day", "revenge_losses"):
+            if getattr(self, name) < 1:
+                raise ValueError(f"{name} must be at least 1.")
+        if self.revenge_window_minutes < 0:
+            raise ValueError("revenge_window_minutes can't be negative.")
+
 
 @dataclass(frozen=True)
 class PlannedTrade:

@@ -41,6 +41,26 @@ def check_planned_trade(instrument: str, kind: str, side: str, entry: float, qua
                             quantity=quantity, stop_loss=stop_loss)
 
 
+@mcp.tool()
+def get_rules() -> dict:
+    """Show the trader's rule set: capital and every limit TradeGuard checks against."""
+    return tradeguard.get_rules()
+
+
+@mcp.tool()
+def update_rules(capital: float | None = None, max_risk_per_trade_pct: float | None = None,
+                 max_trades_per_day: int | None = None, daily_loss_limit_pct: float | None = None,
+                 revenge_losses: int | None = None, revenge_window_minutes: int | None = None) -> dict:
+    """Change the trader's own rules. Only pass the rules the trader asked to change.
+
+    capital: rupees the trader trades with. *_pct: percentages of capital.
+    revenge_losses / revenge_window_minutes: warn about a new trade within this many minutes
+    after this many losing trades in a row today.
+    """
+    changes = {k: v for k, v in locals().items() if v is not None}
+    return tradeguard.update_rules(**changes)
+
+
 def main() -> None:
     mcp.run()
 
