@@ -55,8 +55,8 @@ class RuleResult:
 @dataclass(frozen=True)
 class Verdict:
     level: Level
-    risk: float
-    risk_pct: float
+    risk: float | None      # None means it can't be sized (futures with no stop-loss)
+    risk_pct: float | None
     max_loss: float | None  # None means the loss has no limit
     results: list[RuleResult] = field(default_factory=list)
 
@@ -76,29 +76,57 @@ def rupees(amount: float) -> str:
     return f"{sign}₹{text}" + ("" if paise == "00" else f".{paise}")
 
 
-def check_trade(rules: RuleSet, trade: PlannedTrade, closed_trades: list[ClosedTrade],
-                now: datetime) -> Verdict:
-    """Run a planned trade against the rule set and today's closed trades."""
+def _validate(trade: PlannedTrade) -> None:
     if trade.kind == "option" and trade.side == "sell":
         raise ValueError("Option selling is not supported in TradeGuard v1.")
-
-    results: list[RuleResult] = []
-    max_loss = trade.entry * trade.quantity
     if trade.stop_loss is None:
-        risk = max_loss
-        results.append(RuleResult(
-            "option_stop_loss", Level.WARNING,
-            f"No stop-loss: the whole premium of {rupees(max_loss)} is at risk."))
-    else:
-        risk = (trade.entry - trade.stop_loss) * trade.quantity
+        return
+    if trade.side == "buy" and trade.stop_loss >= trade.entry:
+        raise ValueError(f"For a buy, the stop-loss ({trade.stop_loss}) must be below the entry ({trade.entry}).")
+    if trade.side == "sell" and trade.stop_loss <= trade.entry:
+        raise ValueError(f"For a sell, the stop-loss ({trade.stop_loss}) must be above the entry ({trade.entry}).")
 
-    risk_pct = round(risk / rules.capital * 100, 2)
+
+def _stop_loss_check(trade: PlannedTrade) -> tuple[float | None, float | None, list[RuleResult]]:
+    """Work out risk and maximum loss, and judge a missing stop-loss. None means no limit."""
+    if trade.stop_loss is not None:
+        risk = abs(trade.entry - trade.stop_loss) * trade.quantity
+        max_loss = trade.entry * trade.quantity if trade.kind == "option" else risk
+        return risk, max_loss, []
+    if trade.kind == "option":
+        premium = trade.entry * trade.quantity
+        return premium, premium, [RuleResult(
+            "option_stop_loss", Level.WARNING,
+            f"No stop-loss: the whole premium of {rupees(premium)} is at risk.")]
+    return None, None, [RuleResult(
+        "futures_stop_loss", Level.BREAKS_A_RULE,
+        "No stop-loss on a futures trade: the loss has no limit.")]
+
+
+def _risk_per_trade(rules: RuleSet, risk: float) -> RuleResult:
     limit = rules.capital * rules.max_risk_per_trade_pct / 100
-    level = Level.BREAKS_A_RULE if risk > limit else Level.OK
-    results.append(RuleResult(
-        "max_risk_per_trade", level,
-        f"Risk {rupees(risk)} is {risk_pct}% of capital; your limit is "
-        f"{rules.max_risk_per_trade_pct}% ({rupees(limit)})."))
+    return RuleResult(
+        "max_risk_per_trade", Level.BREAKS_A_RULE if risk > limit else Level.OK,
+        f"Risk {rupees(risk)} is {_pct(risk, rules.capital)}% of capital; your limit is "
+        f"{rules.max_risk_per_trade_pct}% ({rupees(limit)}).")
+
+
+def _pct(amount: float, capital: float) -> float:
+    return round(amount / capital * 100, 2)
+
+
+def check_trade(rules: RuleSet, trade: PlannedTrade, closed_trades: list[ClosedTrade],
+                now: datetime) -> Verdict:
+    """Run a planned trade against the rule set and today's closed trades.
+
+    Raises ValueError when the planned trade can't be checked (unsupported or inconsistent).
+    """
+    _validate(trade)
+    risk, max_loss, results = _stop_loss_check(trade)
+    if risk is not None:
+        results.append(_risk_per_trade(rules, risk))
 
     overall = max((r.level for r in results), key=lambda lv: lv.severity)
-    return Verdict(level=overall, risk=risk, risk_pct=risk_pct, max_loss=max_loss, results=results)
+    return Verdict(level=overall, risk=risk,
+                   risk_pct=None if risk is None else _pct(risk, rules.capital),
+                   max_loss=max_loss, results=results)

@@ -37,7 +37,7 @@ def _verdict_view(trade: PlannedTrade, verdict: Verdict) -> dict:
     return {
         "planned_trade": asdict(trade),
         "verdict": verdict.level.value,
-        "risk": rupees(verdict.risk),
+        "risk": "unknown (no stop-loss)" if verdict.risk is None else rupees(verdict.risk),
         "risk_pct_of_capital": verdict.risk_pct,
         "max_loss": "unlimited" if verdict.max_loss is None else rupees(verdict.max_loss),
         "rule_results": [{"rule": r.rule, "level": r.level.value, "message": r.message}

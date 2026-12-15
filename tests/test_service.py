@@ -43,3 +43,10 @@ def test_bad_input_comes_back_as_a_clear_error_not_a_verdict(tg):
                       entry=100, quantity=75, stop_loss=150)
     assert "verdict" not in result
     assert "Option selling" in result["error"]
+
+
+def test_futures_without_stop_loss_shows_unlimited_loss(tg):
+    result = tg.check(instrument="NIFTY DEC FUT", kind="future", side="sell",
+                      entry=24000, quantity=75)
+    assert result["verdict"] == "Breaks a rule"
+    assert result["max_loss"] == "unlimited"

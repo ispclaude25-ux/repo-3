@@ -55,3 +55,40 @@ def test_option_selling_is_not_supported_in_v1():
                          entry=100, quantity=75, stop_loss=150)
     with pytest.raises(ValueError, match="Option selling"):
         check_trade(RULES, trade, [], NOW)
+
+
+def future(side, entry, qty, stop_loss=None):
+    return PlannedTrade(instrument="NIFTY DEC FUT", kind="future", side=side,
+                        entry=entry, quantity=qty, stop_loss=stop_loss)
+
+
+def test_futures_buy_risk_comes_from_the_stop_loss():
+    verdict = check_trade(RULES, future("buy", 24000, 75, stop_loss=23980), [], NOW)
+    assert verdict.risk == 1500          # (24000 - 23980) x 75
+    assert verdict.max_loss == 1500
+    assert verdict.level is Level.OK
+
+
+def test_futures_sell_risk_comes_from_a_stop_loss_above_entry():
+    verdict = check_trade(RULES, future("sell", 24000, 75, stop_loss=24030), [], NOW)
+    assert verdict.risk == 2250          # (24030 - 24000) x 75 = 2.25%
+    assert verdict.level is Level.BREAKS_A_RULE
+
+
+def test_futures_without_stop_loss_breaks_a_rule_and_the_loss_has_no_limit():
+    verdict = check_trade(RULES, future("buy", 24000, 75), [], NOW)
+    assert verdict.level is Level.BREAKS_A_RULE
+    assert verdict.max_loss is None
+    assert verdict.risk is None
+    assert "futures_stop_loss" in [r.rule for r in verdict.results if r.level is Level.BREAKS_A_RULE]
+
+
+@pytest.mark.parametrize("trade", [
+    option_buy(120, 75, stop_loss=130),
+    future("buy", 24000, 75, stop_loss=24010),
+    future("sell", 24000, 75, stop_loss=23990),
+    future("buy", 24000, 75, stop_loss=24000),
+])
+def test_a_stop_loss_on_the_wrong_side_of_entry_is_refused(trade):
+    with pytest.raises(ValueError, match="stop-loss"):
+        check_trade(RULES, trade, [], NOW)
