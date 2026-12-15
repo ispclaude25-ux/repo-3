@@ -22,6 +22,7 @@ class TradeGuard:
         self.clock = clock
         with self._db() as db:
             db.execute("CREATE TABLE IF NOT EXISTS closed_trades (closed_at TEXT NOT NULL, pnl REAL NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS check_log (checked_at TEXT NOT NULL, result TEXT NOT NULL)")
 
     def _db(self) -> sqlite3.Connection:
         return sqlite3.connect(self.data_dir / "tradeguard.db")
@@ -81,7 +82,17 @@ class TradeGuard:
             verdict = check_trade(self.rules(), trade, self.closed_trades(), self.clock())
         except ValueError as err:
             return {"error": str(err)}
-        return _verdict_view(trade, verdict)
+        view = _verdict_view(trade, verdict)
+        with self._db() as db:
+            db.execute("INSERT INTO check_log VALUES (?, ?)",
+                       (self.clock().isoformat(), json.dumps(view, ensure_ascii=False)))
+        return view
+
+    def check_log(self, limit: int = 10) -> list[dict]:
+        with self._db() as db:
+            rows = db.execute("SELECT checked_at, result FROM check_log ORDER BY rowid DESC LIMIT ?",
+                              (limit,)).fetchall()
+        return [{"checked_at": at, **json.loads(result)} for at, result in rows]
 
 
 def _verdict_view(trade: PlannedTrade, verdict: Verdict) -> dict:

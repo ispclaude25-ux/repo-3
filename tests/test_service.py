@@ -120,3 +120,21 @@ def test_a_closed_trade_without_a_time_is_logged_now(tg, clock):
 
 def test_a_closed_trade_with_a_bad_time_is_refused(tg):
     assert "error" in tg.log_closed_trade(pnl=100, closed_at="yesterday afternoon")
+
+
+def test_every_check_is_saved_to_the_check_log_newest_first(tg, clock):
+    tg.check(instrument="NIFTY 24000 CE", kind="option", side="buy", entry=120, quantity=75, stop_loss=100)
+    clock.now = clock.now.replace(minute=5)
+    tg.check(instrument="NIFTY DEC FUT", kind="future", side="buy", entry=24000, quantity=75)
+    log = tg.check_log()
+    assert [entry["verdict"] for entry in log] == ["Breaks a rule", "OK"]
+    assert log[0]["planned_trade"]["instrument"] == "NIFTY DEC FUT"
+    assert log[0]["checked_at"] == "2026-12-15T11:05:00+05:30"
+
+
+def test_the_check_log_can_be_limited_and_skips_refused_checks(tg):
+    for _ in range(3):
+        tg.check(instrument="NIFTY 24000 CE", kind="option", side="buy", entry=120, quantity=75, stop_loss=100)
+    tg.check(instrument="NIFTY 24000 PE", kind="option", side="sell", entry=100, quantity=75)
+    assert len(tg.check_log(limit=2)) == 2
+    assert len(tg.check_log()) == 3

@@ -71,6 +71,12 @@ def log_closed_trade(pnl: float, closed_at: str | None = None) -> dict:
     return tradeguard.log_closed_trade(pnl=pnl, closed_at=closed_at)
 
 
+@mcp.tool()
+def show_check_log(limit: int = 10) -> list[dict]:
+    """Show the trader's most recent trade checks, newest first, with their verdicts."""
+    return tradeguard.check_log(limit=limit)
+
+
 def main() -> None:
     mcp.run()
 
