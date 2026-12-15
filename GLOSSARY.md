@@ -16,6 +16,10 @@ _Avoid_: Order, signal, idea
 A trade the **Trader** has already exited, logged with its time and profit or loss.
 _Avoid_: Past order, fill
 
+**Order**:
+An instruction actually sent to the broker. Only the **Trader** sends one; TradeGuard never touches it.
+_Avoid_: Trade (when you mean the real instruction)
+
 **Stop-loss**:
 The price at which the **Trader** says they will exit a **Planned trade** to cap the loss.
 _Avoid_: SL (in docs), exit
@@ -53,6 +57,14 @@ _Avoid_: Recommendation, decision, signal, approval
 **Revenge trade**:
 A **Planned trade** made soon after a run of losing **Closed trades**, which the **Trader**'s **Rule set** treats as a warning sign.
 _Avoid_: Tilt, emotional trade
+
+**Overtrading**:
+Making more trades in a day than the **Trader**'s own **Rule set** allows.
+_Avoid_: Churning
+
+**Expiry impulse**:
+A **Planned trade** buying options close to expiry without a stated reason. (Not checked in v1.)
+_Avoid_: Lottery trade
 
 **Check log**:
 The record of every **Trade check**: the **Planned trade**, the **Verdict** and the time.
