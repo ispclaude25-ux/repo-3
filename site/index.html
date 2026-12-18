@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TradeGuard</title>
+<meta name="claude:search" content="Expo website for TradeGuard, an AI copilot that checks an Indian F&O trader's planned trade against their own risk rules before they place it. It has a 3D shield hero, a plain-language explanation of how the agent works, a sandbox to try it on synthetic trades, a trust page with tests and limits, and a team page with a QR code. Dark trading-terminal look with green, amber and red verdicts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<script src="config.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+
+<nav aria-label="Main">
+ <div class="wrap">
+  <a class="brand" href="#home"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 9v10c0 9-6.5 15.5-15 18C11.5 34.5 5 28 5 19V9z" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="m12 22 6 5 10-12" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>TradeGuard</a>
+  <div class="links">
+   <a href="#how">How it works</a>
+   <a href="#demo">Try it</a>
+   <a href="#trust">Trust</a>
+   <a href="#team">Team</a>
+  </div>
+  <a class="btn small" id="account" href="login.html">Log in</a>
+ </div>
+</nav>
+
+<main>
+<!-- HOME: advertise -->
+<div class="view" id="v-home">
+ <header class="hero">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <svg class="fallback-shield" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 9v10c0 9-6.5 15.5-15 18C11.5 34.5 5 28 5 19V9z" fill="rgba(89,205,95,.08)" stroke="currentColor" stroke-width="2"/><path d="m12 22 6 5 10-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="wrap">
+   <div class="copy">
+    <span class="chip"><i></i>Team <b id="team-name">BigBulls</b><span id="booth"></span></span>
+    <h1>Check the trade <em>before</em> you place it.</h1>
+    <p class="lead">TradeGuard is an AI copilot that checks an Indian F&amp;O trader's planned trade against their own risk rules, in plain rupees, before they place it.</p>
+    <div class="cta"><a class="btn pri" href="#demo">Try it</a><a class="btn" href="#how">How it works</a></div>
+    <p class="note">No tips. Never places orders. You always make the final call.</p>
+   </div>
+  </div>
+ </header>
+
+ <section>
+  <div class="wrap show">
+   <figure style="margin:0">
+    <div class="frame"><video id="walk" src="media/walkthrough.webm" poster="media/verdict.png" muted loop playsinline autoplay preload="metadata" aria-label="Recorded walkthrough: a revenge trade gets a Warning"></video></div>
+    <figcaption class="cap">Recorded walkthrough of the sandbox, on synthetic data.</figcaption>
+   </figure>
+   <div>
+    <h2>One question, before every trade</h2>
+    <p class="lead">9 in 10 retail F&amp;O traders in India lost money in FY26, mostly by breaking their own plans: no stop-loss, oversized bets, trading again right after a loss. TradeGuard asks the question a risk manager would ask, and answers with your own numbers.</p>
+    <p class="cap" style="margin-top:12px">Source: SEBI study of FY26 F&amp;O traders (87.7% made a net loss).</p>
+   </div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <h2>Explore TradeGuard</h2>
+   <div class="grid4" id="explore"></div>
+  </div>
+ </section>
+</div>
+
+<!-- HOW IT WORKS: educate -->
+<div class="view" id="v-how">
+ <section>
+  <div class="wrap">
+   <h2>How TradeGuard works</h2>
+   <p class="lead"><b>The finance task:</b> a pre-trade risk check. At a bank, a risk manager checks each trader's order against limits before it goes out. A retail trader at home has nobody doing that. TradeGuard does that one job: it checks a trade you are about to place against rules you set yourself, and tells you what breaks, in rupees.</p>
+   <div class="flow" aria-label="The agent's steps">
+    <span class="dot" aria-hidden="true"></span>
+    <div class="s"><div class="ic">1</div><div><b>You describe the trade</b><span>"Buy 75 NIFTY 24000 CE at 120, stop-loss 100"</span></div></div>
+    <div class="s"><div class="ic">2</div><div><b>The AI agent calls its check tool</b><span>Claude turns your words into a structured trade</span></div></div>
+    <div class="s"><div class="ic">3</div><div><b>The rules engine does the maths</b><span>Risk, % of capital and 6 rule checks. The AI never calculates.</span></div></div>
+    <div class="s"><div class="ic">4</div><div><b>You get a verdict</b><span>OK, Warning or Breaks a rule, with the numbers</span></div></div>
+    <div class="s human"><div class="ic">You</div><div><b>You decide</b><span>Cancel, change it, or place it yourself in your broker app</span><em>Human decides</em></div></div>
+    <div class="s"><div class="ic">6</div><div><b>Log it when it closes</b><span>Your result feeds tomorrow's daily-loss and revenge checks</span></div></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <h2>Tools, data and where you approve</h2>
+   <div class="two">
+    <div class="panel">
+     <h3>The agent's 5 tools</h3>
+     <table>
+      <tr><th>Tool</th><th>What it does, in plain words</th></tr>
+      <tr><td><code>check_planned_trade</code></td><td>Checks one trade against your rules and returns the verdict</td></tr>
+      <tr><td><code>get_rules</code></td><td>Reads your rules back to you</td></tr>
+      <tr><td><code>update_rules</code></td><td>Changes a rule, only when you ask</td></tr>
+      <tr><td><code>log_closed_trade</code></td><td>Records the profit or loss of a trade you closed</td></tr>
+      <tr><td><code>show_check_log</code></td><td>Shows every past check, so nothing is hidden</td></tr>
+     </table>
+    </div>
+    <div class="panel">
+     <h3>The data it uses</h3>
+     <ul class="list">
+      <li><span class="i">1</span><div><b>Your rule set</b><span>Capital, max risk per trade, trades per day, daily loss limit, revenge-trade window. Saved on your own computer.</span></div></li>
+      <li><span class="i">2</span><div><b>Your closed trades today</b><span>Only the profit or loss and the time. Saved on your computer.</span></div></li>
+      <li><span class="i">3</span><div><b>The trade you describe</b><span>Instrument, buy or sell, price, quantity, stop-loss.</span></div></li>
+      <li><span class="i">✕</span><div><b>Not used</b><span>No broker login, no bank details, no live market data, no other people's data.</span></div></li>
+     </ul>
+    </div>
+   </div>
+   <div class="panel" style="margin-top:24px">
+    <h3>Where a human has to approve</h3>
+    <ul class="list">
+     <li><span class="i h">✓</span><div><b>Every trade</b><span>TradeGuard cannot place, change or cancel orders. You place the trade yourself in your broker's app, or you don't.</span></div></li>
+     <li><span class="i h">✓</span><div><b>Every rule change</b><span>Rules change only when you ask. The AI can't loosen a limit on its own.</span></div></li>
+     <li><span class="i h">✓</span><div><b>Every logged result</b><span>You tell it what you made or lost. It never reads your account.</span></div></li>
+    </ul>
+   </div>
+  </div>
+ </section>
+
+ <section>
+  <div class="wrap">
+   <h2>Words you'll see</h2>
+   <div class="grid4" id="words"></div>
+   <div class="cta"><a class="btn pri" href="#demo">Try it on a sample trade</a></div>
+  </div>
+ </section>
+</div>
+
+<!-- DEMO: advertise and educate -->
+<div class="view" id="v-demo">
+ <section>
+  <div class="wrap">
+   <h2>Try TradeGuard</h2>
+   <p class="lead">Pick a sample trader or change the numbers. The verdict updates as you type, using the same rules engine as the real agent.</p>
+   <div class="banner" role="note"><span aria-hidden="true">⚠</span><div><b>Synthetic data only.</b> Every trade, rule and result here is made up. Do not enter real account details, passwords, PINs or broker logins. Nothing you type leaves this page.</div></div>
+
+   <div class="sandbox">
+    <div class="panel">
+     <div class="scen" id="scen" aria-label="Sample traders"></div>
+     <p class="story" id="story"></p>
+     <form id="trade" class="fields" autocomplete="off">
+      <label class="wide">Instrument<input id="f-inst" value="NIFTY 24000 CE"></label>
+      <div><label>Kind</label><div class="seg" id="f-kind"><button type="button" data-v="option">Option</button><button type="button" data-v="future">Future</button></div></div>
+      <div><label>Side</label><div class="seg" id="f-side"><button type="button" data-v="buy">Buy</button><button type="button" data-v="sell">Sell</button></div></div>
+      <label>Entry price (₹)<input id="f-entry" type="number" inputmode="decimal" step="0.05" min="0"></label>
+      <label>Quantity (units)<input id="f-qty" type="number" inputmode="numeric" step="1" min="1"></label>
+      <label class="wide">Stop-loss (₹), leave empty if none<input id="f-sl" type="number" inputmode="decimal" step="0.05" min="0"></label>
+     </form>
+     <div class="closed">
+      <h4>Trades already closed today</h4>
+      <div id="closed"></div>
+      <button class="add" type="button" id="add-closed">+ Add a closed trade</button>
+     </div>
+     <details class="rules">
+      <summary>My rules (synthetic trader)</summary>
+      <div class="fields" id="rules"></div>
+      <p class="clock" id="saved-rules"></p>
+     </details>
+     <p class="clock">Sandbox clock: Tue 15 Dec 2026, 11:00 IST, so the samples always behave the same.</p>
+    </div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <h2>A real example run</h2>
+   <p class="lead">This is a recorded run of TradeGuard v1, the Python agent in our repo, on the "revenge trade" sample. The tool call and its result are the exact data, and a test checks it still matches the engine.</p>
+   <div class="run" id="run"></div>
+  </div>
+ </section>
+</div>
+
+<!-- TRUST: build trust -->
+<div class="view" id="v-trust">
+ <section>
+  <div class="wrap">
+   <h2>Why you can trust the numbers</h2>
+   <p class="lead">A good demo isn't enough. Here is how we tested TradeGuard, what it costs, how fast it is, what it gets wrong and what it is not allowed to do.</p>
+   <div class="stats">
+    <div class="stat"><b id="n-tests">84</b><p>automated tests on the agent's Python code, all passing</p></div>
+    <div class="stat"><b>14 / 14</b><p>trades where the website sandbox matches the Python engine exactly</p></div>
+    <div class="stat"><b>~2 ms</b><p>for one full check, including saving it to the check log</p></div>
+    <div class="stat"><b>₹0</b><p>per check: it runs on your own computer, with no paid API calls</p></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap two" style="margin-top:0">
+   <div class="panel">
+    <h3>How we tested it</h3>
+    <ul class="list">
+     <li><span class="i">1</span><div><b>Tests first</b><span>Each rule was written test-first: a failing test, then the code to pass it.</span></div></li>
+     <li><span class="i">2</span><div><b>Sample traders</b><span>8 made-up traders, from a calm trade to a revenge trade. All 8 get the verdict we expected.</span></div></li>
+     <li><span class="i">3</span><div><b>Independent code review</b><span>Two separate reviewers checked the code against our standards and our spec. They found 10 problems, such as decimal prices creating fake breaches. All were fixed, each with a test so it can't come back.</span></div></li>
+     <li><span class="i">4</span><div><b>Same answers everywhere</b><span>The website runs a copy of the engine. A test runs both on the same 14 trades and fails if one word differs.</span></div></li>
+     <li><span class="i">5</span><div><b>Earlier browser prototype</b><span>158 of 158 scripted cases passed (report in our repo).</span></div></li>
+    </ul>
+   </div>
+   <div class="panel">
+    <h3>Accuracy, cost and speed</h3>
+    <ul class="list">
+     <li><span class="i">%</span><div><b>Accuracy</b><span>The maths is done by code, not the AI, so the same trade always gives the same numbers. We have not yet measured how often real traders find the warnings useful: that is the pilot's job.</span></div></li>
+     <li><span class="i">₹</span><div><b>Cost</b><span>TradeGuard itself costs nothing to run. The chat uses the trader's own Claude plan. This website runs on free hosting.</span></div></li>
+     <li><span class="i">⏱</span><div><b>Speed</b><span>About 12 microseconds for the rules, about 2 ms with saving, measured on our test machine. Most of the wait you see in Claude is the AI writing its reply.</span></div></li>
+    </ul>
+   </div>
+  </div>
+ </section>
+
+ <section>
+  <div class="wrap two" style="margin-top:0">
+   <div class="panel">
+    <h3>What it gets wrong, or can't do yet</h3>
+    <ul class="list" id="limits"></ul>
+   </div>
+   <div class="panel">
+    <h3>Controls and limits on what it can do</h3>
+    <ul class="list" id="controls"></ul>
+   </div>
+  </div>
+  <div class="wrap">
+   <div class="disclaimer" role="note">
+    <h3>Not financial advice</h3>
+    <p>TradeGuard is a student project. It is not a SEBI-registered investment adviser or research analyst, and nothing on this site or in the app is a recommendation to buy, sell or hold any security. It only checks a trade you already chose against rules you set. Trading in futures and options carries a high risk of loss. All demo data is synthetic.</p>
+   </div>
+  </div>
+ </section>
+</div>
+
+<!-- TEAM -->
+<div class="view" id="v-team">
+ <section>
+  <div class="wrap">
+   <h2>Built by Team <span id="team-name2">BigBulls</span></h2>
+   <p class="lead">For the Reimagining Finance with Agentic AI course, Ahmedabad University, December 2026.</p>
+   <div class="tgrid" id="members"></div>
+   <div class="contact">
+    <div class="panel">
+     <h3>Find our work</h3>
+     <ul class="list" id="links"></ul>
+    </div>
+    <div class="panel qr">
+     <canvas id="qr" width="220" height="220" role="img" aria-label="QR code for this website"></canvas>
+     <b>Scan to open this site</b>
+     <p id="qr-url"></p>
+    </div>
+   </div>
+  </div>
+ </section>
+</div>
+</main>
+
+<footer>
+ <div class="wrap">
+  <span>TradeGuard · Team <span id="team-name3">BigBulls</span> · Not financial advice · Demo data is synthetic</span>
+  <a href="#trust">How we tested it</a>
+ </div>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
