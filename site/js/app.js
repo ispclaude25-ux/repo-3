@@ -10,11 +10,13 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const DEMO_NOW = new Date("2026-12-15T11:00:00+05:30");
 
 // ---- Static content --------------------------------------------------------
-const EXPLORE = [
-  ["#how", "?", "How it works", "The finance task, the agent's steps, its tools and where you approve."],
-  ["#demo", "▶", "Try it", "A live sandbox on synthetic trades, plus a real recorded run."],
-  ["#trust", "✓", "Trust", "How we tested it, accuracy, cost, speed, limits and controls."],
-  ["#team", "★", "Team", "Who built it, the code, the slides and a QR code for this site."],
+const DOES = [
+  ["Checks every order", "Market hours, price band, margin, lot size, expiry and your own limits."],
+  ["Explains in rupees", "Charges, the break-even move and the loss if your stop is hit."],
+  ["Watches behaviour", "Flags revenge trades and trading inside your cool-down after a loss."],
+  ["Suggests a safe size", "The largest quantity within your limits and free margin."],
+  ["Reviews the week", "A weekly review reads your last five sessions and names the costliest habit."],
+  ["You stay in charge", "It only warns. No tips, and no orders placed for you."],
 ];
 const WORDS = [
   ["F&O", "Futures and options: contracts that let you bet on a price with borrowed size. Small moves can mean big losses."],
@@ -25,7 +27,7 @@ const WORDS = [
 const LIMITS = [
   ["Futures and option buying only", "No option selling, no shares, no commodities yet."],
   ["It only knows what you tell it", "It doesn't read your broker account, so a trade you forget to log isn't counted."],
-  ["No margin, charges or market data", "It doesn't check margin, brokerage, STT, price bands or the F&O ban list yet. Our earlier prototype did; the agent will next."],
+  ["The agent doesn't check margin or charges yet", "Margin, brokerage, STT, price bands and the F&O ban list are in the browser prototype, on sample data, but not yet in the tested agent."],
   ["Simple behaviour rules", "Revenge trading is spotted from losses in a row and time only. It can miss other bad habits, or flag a planned trade as revenge."],
   ["Not checked by a SEBI expert", "Rules and wording still need a review by someone who knows SEBI's rules before real use."],
 ];
@@ -47,11 +49,38 @@ function route() {
   document.querySelectorAll(".links a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#${name}`));
   if (a11yTitle[name]) document.title = `TradeGuard · ${a11yTitle[name]}`; else document.title = "TradeGuard";
   if (scene) name === "home" ? scene.resume() : scene.pause();
-  const video = $("walk");
-  if (video) name === "home" ? video.play?.().catch(() => {}) : video.pause?.();
+  if (name === "home") paintSky();
+  if (name !== "demo") $("walk")?.pause?.();
+  const frame = $("proto");
+  if (name === "demo" && frame && !frame.src) frame.src = frame.dataset.src;
   scrollTo({ top: 0, behavior: "instant" });
 }
 const a11yTitle = { how: "How it works", demo: "Try it", trust: "Trust", team: "Team" };
+
+// ---- Starry sky with a green planet rim behind the hero (painted once per size) ----
+function paintSky() {
+  const c = $("sky"); if (!c) return;
+  const g = c.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0, n = Math.round((w * h) / 6000); i < n; i++) {
+    g.globalAlpha = 0.15 + rnd() * 0.6; g.fillStyle = "#fff";
+    g.beginPath(); g.arc(rnd() * w, rnd() * h, rnd() * 1 + 0.2, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  const narrow = w < 900, R = narrow ? w * 1.3 : Math.max(w * 0.66, 760), cx = w / 2, cy = (narrow ? 60 : 110) + R;
+  const rim = g.createRadialGradient(cx, cy, R * 0.94, cx, cy, R * 1.1);
+  [[0, "rgba(0,0,0,0)"], [0.35, "rgba(10,60,26,.28)"], [0.62, "rgba(89,205,95,.5)"], [0.7, "rgba(160,235,168,.55)"], [0.8, "rgba(89,205,95,.22)"], [1, "rgba(0,0,0,0)"]]
+    .forEach(([o, k]) => rim.addColorStop(o, k));
+  g.fillStyle = "#000"; g.beginPath(); g.arc(cx, cy, R * 0.975, 0, 7); g.fill();
+  g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, R * 1.1, 0, 7); g.arc(cx, cy, R * 0.94, 0, 7, true); g.fill();
+  const fade = g.createLinearGradient(0, h * 0.55, 0, h);
+  fade.addColorStop(0, "rgba(0,0,0,0)"); fade.addColorStop(1, "#000");
+  g.fillStyle = fade; g.fillRect(0, h * 0.55, w, h * 0.45);
+}
 
 // ---- 3D tilt on cards ------------------------------------------------------
 function tilt(el) {
@@ -60,7 +89,7 @@ function tilt(el) {
   el.addEventListener("pointermove", (e) => {
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(800px) rotateX(${-y * 10}deg) rotateY(${x * 12}deg) translateY(-4px)`;
+    el.style.transform = `perspective(800px) rotateX(${-y * 4}deg) rotateY(${x * 5}deg)`;
   });
   el.addEventListener("pointerleave", () => (el.style.transform = ""));
 }
@@ -249,14 +278,16 @@ function listItems(rows, mark) {
 }
 
 async function start() {
-  for (const id of ["team-name", "team-name2", "team-name3"]) $(id).textContent = C.teamName || "BigBulls";
-  if (C.boothNumber) $("booth").textContent = ` · Booth ${C.boothNumber}`;
-  $("explore").innerHTML = EXPLORE.map(([h, n, t, p]) => `<a class="card" href="${h}"><span class="n">${n}</span><h3>${t}</h3><p>${p}</p><div class="go">Open →</div></a>`).join("");
+  document.querySelectorAll(".team-name").forEach((e) => (e.textContent = C.teamName || "BigBulls"));
+  $("booth").textContent = C.boothNumber ? ` · Booth ${C.boothNumber}` : " · Booth number to be added";
+  $("does").innerHTML = DOES.map(([t, p]) => `<div class="tile"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join("");
+  paintSky();
+  addEventListener("resize", paintSky);
   $("words").innerHTML = WORDS.map(([t, p]) => `<div class="card"><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join("");
   $("limits").innerHTML = listItems(LIMITS, "!");
   $("controls").innerHTML = listItems(CONTROLS, "✓");
   drawTeam();
-  document.querySelectorAll(".card").forEach(tilt);
+  document.querySelectorAll(".card, .tile").forEach(tilt);
 
   addEventListener("hashchange", route);
   try { scene = startScene($("scene"), { mode: "hero" }); } catch { document.documentElement.classList.add("no-webgl"); }

@@ -2,6 +2,9 @@
 
 A static website (no build step) for the expo: Home, How it works, Try it (sandbox), Trust, Team and a login page.
 
+The main page design (starry sky with a green planet rim, the headline, the prototype screenshot, Why it matters,
+What it does and Pricing) and the full prototype come from the team's other build, `RV-claude/isp-repo-1`.
+
 | Page | File |
 |---|---|
 | Home, How it works, Try it, Trust, Team | `index.html` (each section opens by its address: `#how`, `#demo`, `#trust`, `#team`) |
@@ -9,7 +12,8 @@ A static website (no build step) for the expo: Home, How it works, Try it (sandb
 | Settings you fill in | `config.js` |
 | 3D scene (shield, verdict cards, candles) | `js/scene.js` |
 | Sandbox rules engine, a copy of `tradeguard/engine.py` | `js/engine.js` |
-| Recorded walkthrough and poster image | `media/` |
+| Recorded walkthrough, poster and prototype screenshot | `media/` |
+| Full browser prototype (agent team, margin, charges, option chain) and its NSE data | `prototype.html`, `data/nse-data.js` |
 | Libraries: Three.js 0.187.0, supabase-js 2.120.0, qrcode-generator 2.0.4 | `vendor/` |
 
 ## Run it on your computer

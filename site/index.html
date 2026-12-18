@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TradeGuard</title>
-<meta name="claude:search" content="Expo website for TradeGuard, an AI copilot that checks an Indian F&O trader's planned trade against their own risk rules before they place it. It has a 3D shield hero, a plain-language explanation of how the agent works, a sandbox to try it on synthetic trades, a trust page with tests and limits, and a team page with a QR code. Dark trading-terminal look with green, amber and red verdicts.">
+<meta name="claude:search" content="Expo website for TradeGuard, an AI copilot that checks an Indian F&O trader's planned trade against their own risk rules before they place it. It has a starry hero with a green planet rim and a rotating 3D shield, a plain-language explanation of how the agent works, a sandbox to try it on synthetic trades, a trust page with tests and limits, and a team page with a QR code. Dark trading-terminal look with green, amber and red verdicts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
 <script src="config.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
@@ -28,40 +28,51 @@
 </nav>
 
 <main>
-<!-- HOME: advertise -->
+<!-- HOME: advertise (main page design from the team's other build) -->
 <div class="view" id="v-home">
  <header class="hero">
-  <canvas id="scene" aria-hidden="true"></canvas>
-  <svg class="fallback-shield" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 9v10c0 9-6.5 15.5-15 18C11.5 34.5 5 28 5 19V9z" fill="rgba(89,205,95,.08)" stroke="currentColor" stroke-width="2"/><path d="m12 22 6 5 10-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div class="wrap">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="wrap hgrid">
    <div class="copy">
-    <span class="chip"><i></i>Team <b id="team-name">BigBulls</b><span id="booth"></span></span>
-    <h1>Check the trade <em>before</em> you place it.</h1>
-    <p class="lead">TradeGuard is an AI copilot that checks an Indian F&amp;O trader's planned trade against their own risk rules, in plain rupees, before they place it.</p>
+    <p class="eyebrow">Team <span class="team-name">BigBulls</span><span id="booth"></span></p>
+    <h1>Stops the <em>bad trade</em> before you place it.</h1>
+    <p class="lead">TradeGuard is an AI copilot that checks an Indian retail trader's planned F&amp;O order against their own risk limits, and explains the risk in rupees before the order is placed.</p>
     <div class="cta"><a class="btn pri" href="#demo">Try it</a><a class="btn" href="#how">How it works</a></div>
-    <p class="note">No tips. Never places orders. You always make the final call.</p>
+    <p class="note">No stock tips · No auto-trading · You make the final call</p>
    </div>
+   <div class="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <svg class="fallback-shield" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 9v10c0 9-6.5 15.5-15 18C11.5 34.5 5 28 5 19V9z" fill="rgba(89,205,95,.08)" stroke="currentColor" stroke-width="1.6"/><path d="m12 22 6 5 10-12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="hint">Drag to rotate</span>
+   </div>
+  </div>
+  <div class="wrap">
+   <figure class="shotwrap">
+    <img class="shot" src="media/prototype.jpg" width="1600" height="1125" alt="The TradeGuard prototype: a new order on the left and the agent's check with its verdict and reasons on the right">
+    <figcaption class="cap">The prototype checking a sample order. Sample data, not a live account.</figcaption>
+   </figure>
   </div>
  </header>
 
  <section>
-  <div class="wrap show">
-   <figure style="margin:0">
-    <div class="frame"><video id="walk" src="media/walkthrough.webm" poster="media/verdict.png" muted loop playsinline autoplay preload="metadata" aria-label="Recorded walkthrough: a revenge trade gets a Warning"></video></div>
-    <figcaption class="cap">Recorded walkthrough of the sandbox, on synthetic data.</figcaption>
-   </figure>
-   <div>
-    <h2>One question, before every trade</h2>
-    <p class="lead">9 in 10 retail F&amp;O traders in India lost money in FY26, mostly by breaking their own plans: no stop-loss, oversized bets, trading again right after a loss. TradeGuard asks the question a risk manager would ask, and answers with your own numbers.</p>
-    <p class="cap" style="margin-top:12px">Source: SEBI study of FY26 F&amp;O traders (87.7% made a net loss).</p>
-   </div>
-  </div>
- </section>
-
- <section class="band">
   <div class="wrap">
-   <h2>Explore TradeGuard</h2>
-   <div class="grid4" id="explore"></div>
+   <h2>Why it matters</h2>
+   <div class="grid3">
+    <div class="tile"><b class="kpi bad">87.7%</b><p>of individual F&amp;O traders lost money in FY26 (SEBI study).</p></div>
+    <div class="tile"><b class="kpi bad">₹91,685 cr</b><p>total net losses of individual F&amp;O traders in FY26.</p></div>
+    <div class="tile"><b class="kpi bad">₹1.17 lakh</b><p>average loss per loss-making trader, before costs are counted.</p></div>
+   </div>
+   <p class="cap">Sources: SEBI FY26 F&amp;O study as reported by TaxGuru, Moneylife, Business Today and Morung Express.</p>
+
+   <h2 class="gap">What it does</h2>
+   <div class="grid3" id="does"></div>
+
+   <h2 class="gap">Pricing</h2>
+   <div class="grid3">
+    <div class="tile"><h3>Who pays first</h3><p>Retail F&amp;O traders. Not brokers, not institutions.</p></div>
+    <div class="tile"><h3>₹299 a month pilot</h3><p>Monthly only, set up by hand. Reservations are not open yet.</p></div>
+    <div class="tile"><h3>Two tests</h3><p>10 payers in 60 days, and 60% still paying at day 60.</p></div>
+   </div>
   </div>
  </section>
 </div>
@@ -173,6 +184,20 @@
    <div class="run" id="run"></div>
   </div>
  </section>
+
+ <section>
+  <div class="wrap">
+   <div class="two" style="margin-top:0;align-items:center">
+    <figure class="frame" style="margin:0"><video id="walk" src="media/walkthrough.webm" poster="media/verdict.png" muted loop playsinline preload="none" controls aria-label="Recorded walkthrough of the sandbox"></video></figure>
+    <div>
+     <h2>The full prototype</h2>
+     <p class="lead">Our browser prototype goes further than the agent: market hours, price bands, margin, charges, a simulated option chain and the agent team, on NSE closing prices and sample data. The video on the left is a recorded walkthrough of the sandbox above.</p>
+     <div class="cta"><a class="btn pri" href="prototype.html" target="_blank" rel="noopener">Open it in a new tab</a></div>
+    </div>
+   </div>
+   <iframe id="proto" data-src="prototype.html" title="TradeGuard full prototype" loading="lazy"></iframe>
+  </div>
+ </section>
 </div>
 
 <!-- TRUST: build trust -->
@@ -237,7 +262,7 @@
 <div class="view" id="v-team">
  <section>
   <div class="wrap">
-   <h2>Built by Team <span id="team-name2">BigBulls</span></h2>
+   <h2>Built by Team <span class="team-name">BigBulls</span></h2>
    <p class="lead">For the Reimagining Finance with Agentic AI course, Ahmedabad University, December 2026.</p>
    <div class="tgrid" id="members"></div>
    <div class="contact">
@@ -258,7 +283,7 @@
 
 <footer>
  <div class="wrap">
-  <span>TradeGuard · Team <span id="team-name3">BigBulls</span> · Not financial advice · Demo data is synthetic</span>
+  <span>TradeGuard · Team <span class="team-name">BigBulls</span> · Not financial advice · Demo data is synthetic</span>
   <a href="#trust">How we tested it</a>
  </div>
 </footer>
