@@ -37,7 +37,15 @@ def tradeguard() -> TradeGuard:
 
 @mcp.tool()
 def check_planned_trade(
-    instrument: str, kind: str, side: str, entry: float, quantity: int, stop_loss: float | None = None
+    instrument: str,
+    kind: str,
+    side: str,
+    entry: float,
+    quantity: int,
+    stop_loss: float | None = None,
+    expiry: str | None = None,
+    lot_size: int | None = None,
+    open_positions: int | None = None,
 ) -> dict:
     """Check a trade the trader is planning against their own rules, before they decide on it.
 
@@ -45,10 +53,21 @@ def check_planned_trade(
     kind: "option" or "future". side: "buy" or "sell" (options: buy only).
     entry: planned entry price per unit. quantity: number of units (not lots).
     stop_loss: price at which the trader will exit; leave out if they have none.
+    expiry: the contract's expiry date, e.g. "2026-12-15", if the trader gives it (enables the expiry rule).
+    lot_size: units per lot, if known (the quantity must be whole lots).
+    open_positions: how many F&O positions the trader already holds, if they say (enables that limit).
     Returns the verdict (OK, Warning or Breaks a rule), the numbers and every rule result.
     """
     return tradeguard().check(
-        instrument=instrument, kind=kind, side=side, entry=entry, quantity=quantity, stop_loss=stop_loss
+        instrument=instrument,
+        kind=kind,
+        side=side,
+        entry=entry,
+        quantity=quantity,
+        stop_loss=stop_loss,
+        expiry=expiry,
+        lot_size=lot_size,
+        open_positions=open_positions,
     )
 
 
@@ -66,12 +85,18 @@ def update_rules(
     daily_loss_limit_pct: float | None = None,
     revenge_losses: int | None = None,
     revenge_window_minutes: int | None = None,
+    max_open_positions: int | None = None,
+    expiry_cutoff_minutes: int | None = None,
+    max_exposure_multiple: float | None = None,
 ) -> dict:
     """Change the trader's own rules. Only pass the rules the trader asked to change.
 
     capital: rupees the trader trades with. *_pct: percentages of capital.
     revenge_losses / revenge_window_minutes: warn about a new trade within this many minutes
     after this many losing trades in a row today.
+    max_open_positions: most F&O positions open at once. expiry_cutoff_minutes: warn about buying an
+    option this close to its expiry. max_exposure_multiple: warn when a futures contract's value is
+    more than this many times capital (off until set).
     """
     changes = {
         "capital": capital,
@@ -80,6 +105,9 @@ def update_rules(
         "daily_loss_limit_pct": daily_loss_limit_pct,
         "revenge_losses": revenge_losses,
         "revenge_window_minutes": revenge_window_minutes,
+        "max_open_positions": max_open_positions,
+        "expiry_cutoff_minutes": expiry_cutoff_minutes,
+        "max_exposure_multiple": max_exposure_multiple,
     }
     return tradeguard().update_rules(**{k: v for k, v in changes.items() if v is not None})
 

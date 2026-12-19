@@ -231,3 +231,110 @@ def test_closed_trades_after_now_are_ignored():
 def test_rule_sets_refuse_nonsense_numbers(change):
     with pytest.raises(ValueError):
         RuleSet(**{"capital": 100_000, **change})
+
+
+# --- F&O checks (#14) --------------------------------------------------------
+
+from datetime import date  # noqa: E402
+
+TODAY = date(2026, 12, 15)
+
+
+def option_with_expiry(expiry, now_hour=11, now_minute=0):
+    trade = PlannedTrade(
+        instrument="NIFTY 24000 CE",
+        kind="option",
+        side="buy",
+        entry=120,
+        quantity=75,
+        stop_loss=100,
+        expiry=expiry,
+    )
+    return check_trade(RULES, trade, [], datetime(2026, 12, 15, now_hour, now_minute, tzinfo=IST))
+
+
+def test_buying_an_option_in_the_last_hour_before_expiry_warns_of_an_expiry_impulse():
+    verdict = option_with_expiry(TODAY, now_hour=14, now_minute=45)  # expiry at 15:30, 45 min left
+    assert rule_level(verdict, "expiry_impulse") is Level.WARNING
+
+
+def test_buying_an_option_earlier_on_expiry_day_is_ok():
+    assert rule_level(option_with_expiry(TODAY, now_hour=11), "expiry_impulse") is Level.OK
+
+
+def test_an_option_expiring_another_day_is_ok():
+    assert (
+        rule_level(option_with_expiry(date(2026, 12, 22), now_hour=15, now_minute=20), "expiry_impulse")
+        is Level.OK
+    )
+
+
+def test_an_expired_option_is_refused():
+    with pytest.raises(ValueError, match="expired"):
+        option_with_expiry(date(2026, 12, 14))
+
+
+def test_without_an_expiry_date_the_expiry_rule_is_skipped():
+    assert "expiry_impulse" not in [r.rule for r in check_trade(RULES, SMALL_OK_TRADE, [], NOW).results]
+
+
+def test_reaching_the_open_positions_limit_breaks_a_rule():
+    verdict = check_trade(RULES, SMALL_OK_TRADE, [], NOW, open_positions=3)
+    assert rule_level(verdict, "max_open_positions") is Level.BREAKS_A_RULE
+
+
+def test_open_positions_under_the_limit_are_ok_and_unknown_is_skipped():
+    assert (
+        rule_level(check_trade(RULES, SMALL_OK_TRADE, [], NOW, open_positions=2), "max_open_positions")
+        is Level.OK
+    )
+    assert "max_open_positions" not in [r.rule for r in check_trade(RULES, SMALL_OK_TRADE, [], NOW).results]
+
+
+def test_the_expiry_window_and_open_positions_limit_come_from_the_rule_set():
+    strict = RuleSet(capital=100_000, expiry_cutoff_minutes=120, max_open_positions=1)
+    trade = PlannedTrade(
+        instrument="NIFTY 24000 CE",
+        kind="option",
+        side="buy",
+        entry=120,
+        quantity=75,
+        stop_loss=100,
+        expiry=TODAY,
+    )
+    verdict = check_trade(strict, trade, [], datetime(2026, 12, 15, 13, 45, tzinfo=IST), open_positions=1)
+    assert rule_level(verdict, "expiry_impulse") is Level.WARNING
+    assert rule_level(verdict, "max_open_positions") is Level.BREAKS_A_RULE
+
+
+def test_quantity_must_be_whole_lots_when_the_lot_size_is_known():
+    trade = PlannedTrade(
+        instrument="NIFTY 24000 CE",
+        kind="option",
+        side="buy",
+        entry=120,
+        quantity=70,
+        stop_loss=100,
+        lot_size=75,
+    )
+    with pytest.raises(ValueError, match="whole number of lots"):
+        check_trade(RULES, trade, [], NOW)
+    whole = PlannedTrade(
+        instrument="NIFTY 24000 CE",
+        kind="option",
+        side="buy",
+        entry=120,
+        quantity=150,
+        stop_loss=110,
+        lot_size=75,
+    )
+    assert check_trade(RULES, whole, [], NOW).level is Level.OK
+
+
+def test_futures_exposure_is_only_checked_once_the_trader_sets_a_limit():
+    trade = future("buy", 24000, 75, stop_loss=23980)  # contract value ₹18,00,000
+    assert "max_exposure" not in [r.rule for r in check_trade(RULES, trade, [], NOW).results]
+    capped = RuleSet(capital=100_000, max_exposure_multiple=5)
+    assert rule_level(check_trade(capped, trade, [], NOW), "max_exposure") is Level.WARNING
+    roomy = RuleSet(capital=500_000, max_exposure_multiple=5)
+    assert rule_level(check_trade(roomy, trade, [], NOW), "max_exposure") is Level.OK
