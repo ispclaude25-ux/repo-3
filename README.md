@@ -80,6 +80,7 @@ flowchart LR
 │   ├── server.py       # MCP server that the Claude app talks to
 │   ├── demo.py         # prints verdicts for the sample trades
 │   └── sample_trades.json   # made-up trades with expected verdicts
+├── site/               # expo website (index.html) and the full prototype (demo.html)
 ├── tests/              # tests at the two seams in docs/grilling.md
 └── docs/               # research, compliance, grilling, ADRs, rule catalogue (rules.md)
 ```
