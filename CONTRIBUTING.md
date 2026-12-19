@@ -31,8 +31,8 @@ These come from [docs/compliance.md](docs/compliance.md) and are not optional.
 ## Code style
 
 - Python 3.11+
-- Format with `black` and lint with `ruff` once they are set up (we'll add the config with the first code)
-- Every new risk rule gets a test in `tests/` with an OK, Warning and Breaks-a-rule case
+- Lint and format with `ruff` (`ruff check .` and `ruff format .`); the settings are in `pyproject.toml`
+- Every new risk rule gets a test in `tests/` for each level it can produce (OK, and Warning and/or Breaks a rule)
 
 ## Writing docs
 

@@ -20,7 +20,13 @@ The website and demo links are private to the account owner and named people, so
 
 ## 3. The demo
 
-**What you do:** fill in an order (instrument, exchange, buy or sell, product type, quantity, price, optional stop-loss), or pick a demo scenario. The checks update as you type.
+**What you do:** search any NSE-listed share (suggestions appear as you type: "rel" finds RELIANCE, "tata mo" finds the two Tata Motors listings), or pick a demo scenario. The last closing price fills in automatically. Then set the exchange, buy or sell, product type, quantity and optional stop-loss. The checks update as you type.
+
+**Stock list and prices:** all 2,656 shares in NSE's official equity list and 224 F&O underlyings with their lot sizes (NSE files, 17 Dec 2026). Prices are NSE's official **closing prices for 16 Dec 2026**, not live. BSE-only companies are not included.
+
+**Option chain:** every F&O underlying gets a **simulated** chain (calls and puts, 21 strikes, real expiry dates and lot sizes). Premiums are worked out from the spot price and an assumed volatility, so they are for practice. Clicking a premium loads it into the order.
+
+**Market timings:** pre-open 09:00 to 09:15, normal 09:15 to 15:30, a closing-price session for shares until 16:00 (futures and options close at 15:30). Weekends and exchange holidays (the demo marks Fri 25 Dec) are closed. Expiry-day warnings follow each contract's real expiry date.
 
 **What it checks**
 - Market session: pre-open, open, closed.
@@ -32,11 +38,10 @@ The website and demo links are private to the account owner and named people, so
 
 **What you see:** a verdict (Clear, Warning or Blocked) with a reason for each check, then an explanation in rupees and the actions: cancel, resize or place anyway.
 
-**The AI agent team** (each does a job a person does today)
+**The AI agent team** (each does a job a person does today). Exchange and market rules (hours, product type, price band, margin, expiry) are checked by the rules engine, not by an agent. The Supervisor reads those results too.
 
 | Agent | Job a person does today |
 |---|---|
-| Market Rules | Broker dealing-desk staff |
 | Cost Analyst | Accountant |
 | Risk Manager | Personal risk manager |
 | Behaviour Coach | Trading coach |
@@ -45,7 +50,7 @@ The website and demo links are private to the account owner and named people, so
 
 **Also in the demo:** a trade journal (every order with charges, flags and overrides), a "My risk rules" panel the trader controls, and a weekly behaviour report with patterns spotted.
 
-**Limits to know:** all prices, the ban list and trades are sample data. Charges use 2026 rates for a typical discount broker. There is no connection to a real broker.
+**Limits to know:** prices are one day old, option prices are simulated, and the F&O ban list and trades are sample data. Live prices and open interest need a market-data account. Charges use 2026 rates for a typical discount broker. There is no connection to a real broker.
 
 ## 4. The website
 
@@ -79,6 +84,7 @@ Six sections after the changes we made this week:
 ## 7. Next steps
 
 - Add a working reservation link (a form or payment page we set up ourselves).
+- Add live prices and a real option chain through a market-data provider (Upstox or Dhan) and a small server that keeps the access key private.
 - Make the demo use the tested Python rules engine, so every number comes from one place.
 - Ask 20 named traders for ₹299 by 2026-12-25, then reach 100 by 2027-01-31.
 - Check all site and demo text with someone who knows SEBI's rules, so nothing reads as advice.
