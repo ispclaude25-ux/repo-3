@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TradeGuard risk profile (rules.json)",
+  "description": "The trader's own limits. TradeGuard checks planned trades against these and only warns; it never blocks or places a trade.",
+  "type": "object",
+  "required": ["capital"],
+  "additionalProperties": false,
+  "properties": {
+    "capital": {"type": "number", "exclusiveMinimum": 0, "description": "Trading capital in rupees."},
+    "max_risk_per_trade_pct": {"type": "number", "exclusiveMinimum": 0, "maximum": 100, "default": 2},
+    "max_trades_per_day": {"type": "integer", "minimum": 1, "default": 3},
+    "daily_loss_limit_pct": {"type": "number", "exclusiveMinimum": 0, "maximum": 100, "default": 5},
+    "revenge_losses": {"type": "integer", "minimum": 1, "default": 2},
+    "revenge_window_minutes": {"type": "integer", "minimum": 0, "default": 30},
+    "max_open_positions": {"type": "integer", "minimum": 1, "default": 3},
+    "expiry_cutoff_minutes": {"type": "integer", "minimum": 0, "default": 60},
+    "max_exposure_multiple": {"type": ["number", "null"], "exclusiveMinimum": 0, "default": null}
+  }
+}
