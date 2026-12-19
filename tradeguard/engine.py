@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from enum import Enum
 from typing import Literal
 
 IST = timezone(timedelta(hours=5, minutes=30), "IST")
 KINDS = ("option", "future")
 SIDES = ("buy", "sell")
+MARKET_CLOSE = time(15, 30)  # NSE F&O contracts expire at the close on expiry day
 
 
 class Level(Enum):
@@ -39,6 +40,9 @@ class RuleSet:
     daily_loss_limit_pct: float = 5.0
     revenge_losses: int = 2
     revenge_window_minutes: int = 30
+    max_open_positions: int = 3
+    expiry_cutoff_minutes: int = 60
+    max_exposure_multiple: float | None = None  # off until the trader sets it
 
     def __post_init__(self) -> None:
         if not _is_number(self.capital) or self.capital <= 0:
@@ -47,11 +51,16 @@ class RuleSet:
             value = getattr(self, name)
             if not _is_number(value) or not 0 < value <= 100:
                 raise ValueError(f"{name} must be more than 0 and at most 100 (a percentage).")
-        for name in ("max_trades_per_day", "revenge_losses"):
+        for name in ("max_trades_per_day", "revenge_losses", "max_open_positions"):
             if not _is_whole(getattr(self, name)) or getattr(self, name) < 1:
                 raise ValueError(f"{name} must be a whole number, at least 1.")
-        if not _is_whole(self.revenge_window_minutes) or self.revenge_window_minutes < 0:
-            raise ValueError("revenge_window_minutes must be a whole number of minutes, 0 or more.")
+        if self.max_exposure_multiple is not None and (
+            not _is_number(self.max_exposure_multiple) or self.max_exposure_multiple <= 0
+        ):
+            raise ValueError("max_exposure_multiple must be a number more than zero (times your capital).")
+        for name in ("revenge_window_minutes", "expiry_cutoff_minutes"):
+            if not _is_whole(getattr(self, name)) or getattr(self, name) < 0:
+                raise ValueError(f"{name} must be a whole number of minutes, 0 or more.")
 
     def rupee_limit(self, pct: float) -> float:
         """A percentage of capital, in rupees."""
@@ -66,6 +75,8 @@ class PlannedTrade:
     entry: float
     quantity: int
     stop_loss: float | None = None
+    expiry: date | None = None
+    lot_size: int | None = None
 
 
 @dataclass(frozen=True)
@@ -128,6 +139,14 @@ def _validate(trade: PlannedTrade) -> None:
         raise ValueError(f"Quantity must be a whole number of units above zero (got {trade.quantity}).")
     if not _is_number(trade.entry) or trade.entry <= 0:
         raise ValueError(f"Entry price must be above zero (got {trade.entry}).")
+    if trade.lot_size is not None:
+        if not _is_whole(trade.lot_size) or trade.lot_size <= 0:
+            raise ValueError(f"Lot size must be a whole number above zero (got {trade.lot_size}).")
+        if trade.quantity % trade.lot_size:
+            raise ValueError(
+                f"Quantity {trade.quantity} isn't a whole number of lots (lot size {trade.lot_size}). "
+                "The exchange only accepts whole lots."
+            )
     if trade.stop_loss is None:
         return
     if not _is_number(trade.stop_loss) or trade.stop_loss < 0:
@@ -214,6 +233,55 @@ def _daily_loss(rules: RuleSet, today: list[ClosedTrade]) -> RuleResult:
     )
 
 
+def _expires_at(trade: PlannedTrade) -> datetime | None:
+    if trade.expiry is None:
+        return None
+    return datetime.combine(trade.expiry, MARKET_CLOSE, tzinfo=IST)
+
+
+def _expiry_impulse(rules: RuleSet, trade: PlannedTrade, now: datetime) -> RuleResult | None:
+    expires_at = _expires_at(trade)
+    if expires_at is None or trade.kind != "option":
+        return None
+    minutes_left = (expires_at - now).total_seconds() / 60
+    if minutes_left <= rules.expiry_cutoff_minutes:
+        return RuleResult(
+            "expiry_impulse",
+            Level.WARNING,
+            f"This option expires in {int(minutes_left)} min. Buying in the last "
+            f"{rules.expiry_cutoff_minutes} min before expiry goes against your expiry-impulse rule.",
+        )
+    return RuleResult("expiry_impulse", Level.OK, "Not close to expiry.")
+
+
+def _open_positions(rules: RuleSet, open_positions: int | None) -> RuleResult | None:
+    if open_positions is None:
+        return None
+    if not _is_whole(open_positions) or open_positions < 0:
+        raise ValueError(f"Open positions must be a whole number, 0 or more (got {open_positions}).")
+    return RuleResult(
+        "max_open_positions",
+        Level.BREAKS_A_RULE if open_positions >= rules.max_open_positions else Level.OK,
+        f"You have {open_positions} open F&O position(s); your limit is {rules.max_open_positions}.",
+    )
+
+
+def _exposure(rules: RuleSet, trade: PlannedTrade) -> RuleResult | None:
+    """Futures only: the contract's full value against capital. Bought options risk only the premium."""
+    if trade.kind != "future" or rules.max_exposure_multiple is None:
+        return None
+    exposure = _paise(trade.entry * trade.quantity)
+    limit = _paise(rules.capital * rules.max_exposure_multiple)
+    times = round(exposure / rules.capital, 2)
+    over = exposure > limit
+    return RuleResult(
+        "max_exposure",
+        Level.WARNING if over else Level.OK,
+        f"Contract value {rupees(exposure)} is {times}× your capital; your limit is "
+        f"{rules.max_exposure_multiple}× ({rupees(limit)}).",
+    )
+
+
 def _revenge_trade(rules: RuleSet, today: list[ClosedTrade], now: datetime) -> RuleResult:
     run = today[-int(rules.revenge_losses) :]
     if len(run) == rules.revenge_losses and all(t.pnl < 0 for t in run):
@@ -229,18 +297,32 @@ def _revenge_trade(rules: RuleSet, today: list[ClosedTrade], now: datetime) -> R
 
 
 def check_trade(
-    rules: RuleSet, trade: PlannedTrade, closed_trades: list[ClosedTrade], now: datetime
+    rules: RuleSet,
+    trade: PlannedTrade,
+    closed_trades: list[ClosedTrade],
+    now: datetime,
+    open_positions: int | None = None,
 ) -> Verdict:
     """Run a planned trade against the rule set and today's closed trades.
 
+    open_positions: F&O positions the trader already holds; None means unknown (the rule is skipped).
     Raises ValueError when the planned trade can't be checked (unsupported or impossible).
     """
     _validate(trade)
+    expires_at = _expires_at(trade)
+    if expires_at is not None and expires_at <= now:
+        raise ValueError(f"This contract has already expired ({trade.expiry.isoformat()}).")
     risk, max_loss, results = _stop_loss_check(trade)
     if risk is not None:
         results.append(_risk_per_trade(rules, risk))
     today = _todays(closed_trades, now)
     results += [_daily_trades(rules, today), _daily_loss(rules, today), _revenge_trade(rules, today, now)]
+    optional = (
+        _exposure(rules, trade),
+        _open_positions(rules, open_positions),
+        _expiry_impulse(rules, trade, now),
+    )
+    results += [r for r in optional if r is not None]
 
     overall = max((r.level for r in results), key=lambda lv: lv.severity)
     return Verdict(

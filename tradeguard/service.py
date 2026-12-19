@@ -6,7 +6,7 @@ import json
 import sqlite3
 from collections.abc import Callable
 from dataclasses import asdict, fields, replace
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from .engine import IST, ClosedTrade, PlannedTrade, RuleSet, Verdict, check_trade, rupees
@@ -42,13 +42,28 @@ class TradeGuard:
         return self.data_dir / "rules.json"
 
     def rules(self) -> RuleSet:
+        """Load the rule set from rules.json. Raises ValueError with a plain reason if it's broken."""
         if not self._rules_file.exists():
             return RuleSet(capital=DEFAULT_CAPITAL)
-        saved = json.loads(self._rules_file.read_text(encoding="utf-8"))
-        return RuleSet(**{k: v for k, v in saved.items() if k in RULE_NAMES})
+        try:
+            saved = json.loads(self._rules_file.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as err:
+            raise ValueError(
+                f"Your rules file {self._rules_file} isn't valid JSON (line {err.lineno}). "
+                "Fix it, or delete it and set your rules again."
+            ) from None
+        if not isinstance(saved, dict):
+            raise ValueError(f"Your rules file {self._rules_file} must hold one JSON object of rule names.")
+        try:
+            return RuleSet(**{k: v for k, v in saved.items() if k in RULE_NAMES})
+        except (TypeError, ValueError) as err:
+            raise ValueError(f"Your rules file {self._rules_file} has a problem: {err}") from None
 
     def get_rules(self) -> dict:
-        view = asdict(self.rules())
+        try:
+            view = asdict(self.rules())
+        except ValueError as err:
+            return {"error": str(err)}
         if not self._rules_file.exists():
             view["note"] = (
                 f"These are the default rules. Capital {rupees(DEFAULT_CAPITAL)} is a "
@@ -63,7 +78,11 @@ class TradeGuard:
                 "error": f"Unknown rule(s): {', '.join(unknown)}. Rules are: {', '.join(sorted(RULE_NAMES))}."
             }
         try:
-            rules = replace(self.rules(), **changes)
+            current = self.rules()
+        except ValueError:
+            current = RuleSet(capital=DEFAULT_CAPITAL)  # a broken file is replaced by the new rules
+        try:
+            rules = replace(current, **changes)
         except ValueError as err:
             return {"error": str(err)}
         self._rules_file.write_text(json.dumps(asdict(rules), indent=2), encoding="utf-8")
@@ -105,8 +124,18 @@ class TradeGuard:
         entry: float,
         quantity: int,
         stop_loss: float | None = None,
+        expiry: str | None = None,
+        lot_size: int | None = None,
+        open_positions: int | None = None,
     ) -> dict:
         now = self.clock()
+        try:
+            expiry_date = None if expiry is None else date.fromisoformat(expiry)
+        except ValueError:
+            expiry_date = None
+            bad_expiry = f"Couldn't read the expiry date {expiry!r}. Use a form like 2026-12-15."
+        else:
+            bad_expiry = None
         trade = PlannedTrade(
             instrument=instrument,
             kind=kind.strip().lower(),
@@ -114,11 +143,18 @@ class TradeGuard:
             entry=entry,
             quantity=quantity,
             stop_loss=stop_loss,
+            expiry=expiry_date,
+            lot_size=lot_size,
         )
         try:
-            view = _verdict_view(trade, check_trade(self.rules(), trade, self.closed_trades(), now))
+            if bad_expiry:
+                raise ValueError(bad_expiry)
+            verdict = check_trade(
+                self.rules(), trade, self.closed_trades(), now, open_positions=open_positions
+            )
+            view = _verdict_view(trade, verdict)
         except ValueError as err:
-            view = {"planned_trade": asdict(trade), "error": str(err)}
+            view = {"planned_trade": _trade_view(trade), "error": str(err)}
         with self._db() as db:
             db.execute(
                 "INSERT INTO check_log VALUES (?, ?)", (now.isoformat(), json.dumps(view, ensure_ascii=False))
@@ -133,9 +169,17 @@ class TradeGuard:
         return [{"checked_at": at, **json.loads(result)} for at, result in rows]
 
 
+def _trade_view(trade: PlannedTrade) -> dict:
+    """The planned trade as plain JSON. Optional fields the trader didn't give are left out."""
+    view = asdict(trade)
+    if trade.expiry is not None:
+        view["expiry"] = trade.expiry.isoformat()
+    return {k: v for k, v in view.items() if v is not None or k == "stop_loss"}
+
+
 def _verdict_view(trade: PlannedTrade, verdict: Verdict) -> dict:
     return {
-        "planned_trade": asdict(trade),
+        "planned_trade": _trade_view(trade),
         "verdict": verdict.level.value,
         "risk": "unknown (no stop-loss)" if verdict.risk is None else rupees(verdict.risk),
         "risk_pct_of_capital": verdict.risk_pct,

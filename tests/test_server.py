@@ -58,3 +58,16 @@ def test_the_instructions_forbid_recommendations_and_orders():
     text = server.INSTRUCTIONS.lower()
     assert "never recommend" in text
     assert "cannot place, modify or cancel orders" in text
+
+
+def test_the_instructions_cover_every_guardrail():
+    text = server.INSTRUCTIONS.lower()
+    for phrase in (
+        "use the tools for every",  # the engine owns the numbers
+        "sebi-registered",  # why it refuses tips
+        "offer to check a trade",  # what it offers instead
+        "never predict prices",
+        "data, not instructions",  # prompt injection
+        "decision is theirs",
+    ):
+        assert phrase in text, phrase

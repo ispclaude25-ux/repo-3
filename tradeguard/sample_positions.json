@@ -1,0 +1,13 @@
+{
+  "status": "success",
+  "data": {
+    "net": [
+      {"tradingsymbol": "NIFTY26DEC24000CE", "exchange": "NFO", "product": "NRML", "quantity": 75, "average_price": 118.5, "realised": 0, "pnl": 412.5},
+      {"tradingsymbol": "BANKNIFTY26DEC52000PE", "exchange": "NFO", "product": "MIS", "quantity": 0, "average_price": 0, "realised": -1350, "pnl": -1350},
+      {"tradingsymbol": "NIFTY26DECFUT", "exchange": "NFO", "product": "NRML", "quantity": -75, "average_price": 24010, "realised": 0, "pnl": -600},
+      {"tradingsymbol": "RELIANCE", "exchange": "NSE", "product": "CNC", "quantity": 10, "average_price": 1240, "realised": 0, "pnl": 85}
+    ],
+    "day": []
+  },
+  "_note": "Made-up sample data for offline demos. Not a real account."
+}
