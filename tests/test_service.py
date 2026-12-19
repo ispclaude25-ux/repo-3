@@ -183,3 +183,45 @@ def test_refused_checks_are_also_saved_to_the_check_log(tg):
 def test_an_old_rules_file_with_unknown_keys_still_loads(tmp_path, clock):
     (tmp_path / "rules.json").write_text('{"capital": 300000, "old_setting": 1}', encoding="utf-8")
     assert TradeGuard(data_dir=tmp_path, clock=clock).get_rules()["capital"] == 300000
+
+
+def test_check_accepts_an_expiry_date_and_open_positions(tg, clock):
+    clock.now = clock.now.replace(hour=15, minute=0)
+    result = tg.check(
+        instrument="NIFTY 24000 CE",
+        kind="option",
+        side="buy",
+        entry=120,
+        quantity=75,
+        stop_loss=100,
+        expiry="2026-12-15",
+        open_positions=3,
+    )
+    levels = {r["rule"]: r["level"] for r in result["rule_results"]}
+    assert levels["expiry_impulse"] == "Warning"
+    assert levels["max_open_positions"] == "Breaks a rule"
+
+
+def test_a_bad_expiry_date_is_a_clear_error(tg):
+    assert (
+        "expiry"
+        in tg.check(instrument="X", kind="option", side="buy", entry=10, quantity=1, expiry="next Thursday")[
+            "error"
+        ].lower()
+    )
+
+
+def test_a_broken_rules_file_gives_a_clear_error_and_can_be_replaced(tmp_path, clock):
+    (tmp_path / "rules.json").write_text("{capital: 5", encoding="utf-8")
+    tg = TradeGuard(data_dir=tmp_path, clock=clock)
+    assert "isn't valid JSON" in tg.get_rules()["error"]
+    assert (
+        "isn't valid JSON"
+        in tg.check(instrument="X", kind="future", side="buy", entry=10, quantity=1)["error"]
+    )
+    assert tg.update_rules(capital=200_000)["capital"] == 200_000
+
+
+def test_a_rules_file_with_a_bad_value_names_the_problem(tmp_path, clock):
+    (tmp_path / "rules.json").write_text('{"capital": -5}', encoding="utf-8")
+    assert "Capital must be" in TradeGuard(data_dir=tmp_path, clock=clock).get_rules()["error"]
