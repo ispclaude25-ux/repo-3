@@ -1,0 +1,11 @@
+{
+  "capital": 200000,
+  "max_risk_per_trade_pct": 1.5,
+  "max_trades_per_day": 3,
+  "daily_loss_limit_pct": 4,
+  "revenge_losses": 2,
+  "revenge_window_minutes": 45,
+  "max_open_positions": 2,
+  "expiry_cutoff_minutes": 60,
+  "max_exposure_multiple": null
+}
