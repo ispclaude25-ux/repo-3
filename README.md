@@ -115,7 +115,8 @@ TradeGuard v1 runs inside the Claude desktop app as a local MCP server ([ADR 000
 
 ### Try it without Claude
 
-`.venv/bin/tradeguard-demo` runs eight made-up sample trades (in `tradeguard/sample_trades.json`) through the rules and prints each verdict.
+- `.venv/bin/tradeguard-demo` runs 33 made-up sample trades ([`data/sample_trades.json`](data/sample_trades.json)) through the rules and prints each verdict.
+- `.venv/bin/tradeguard-check` checks one trade of your own in the terminal. Give it flags (`--instrument "NIFTY 24000 CE" --kind option --side buy --entry 120 --quantity 75 --stop-loss 100`) or answer its questions. `--help` lists them all.
 
 ### What you can ask Claude
 

@@ -16,12 +16,13 @@ dev = ["pytest>=8", "ruff>=0.6"]
 [project.scripts]
 tradeguard-server = "tradeguard.server:main"
 tradeguard-demo = "tradeguard.demo:main"
+tradeguard-check = "tradeguard.cli:main"
 
 [tool.setuptools]
 packages = ["tradeguard"]
 
 [tool.setuptools.package-data]
-tradeguard = ["sample_trades.json"]
+tradeguard = ["sample_trades.json", "sample_positions.json"]
 
 [tool.ruff]
 line-length = 110
